@@ -681,7 +681,8 @@ function save(){
  }catch(e){alert('Storage full. Please export a backup.');}
  render();
 }
-function farmerKey(v){return v.name.trim().toLocaleLowerCase();}
+function normalizeVisitMatchValue(value){return String(value||'').normalize('NFC').trim().toLocaleLowerCase().replace(/\s+/g,' ');}
+function farmerKey(v){return normalizeVisitMatchValue(v.name);}
 function uniqueFarmers(list){return new Set(list.map(farmerKey)).size;}
 function render(){
  const ym=$('reportMonth').value;
@@ -697,8 +698,8 @@ function render(){
    if(v.status==='registered')farmerStatus.set(k,'registered');
  });
  $('newfarmers').textContent=[...farmerStatus.values()].filter(s=>s==='new').length;
- const q=$('search').value.trim().toLocaleLowerCase();
- const filtered=visits.filter(v=>(v.name+' '+v.reg+' '+(v.phone||'')+' '+v.village+' '+v.activity).toLocaleLowerCase().includes(q)).slice().reverse();
+ const q=normalizeVisitMatchValue($('search').value);
+ const filtered=visits.filter(v=>normalizeVisitMatchValue(v.name+' '+v.reg+' '+(v.phone||'')+' '+v.village+' '+v.activity).includes(q)).slice().reverse();
  $('history').innerHTML=filtered.length?filtered.map(v=>`
  <div class="visit">
  <b>${esc(v.name)}</b> <span class="tag">${v.status==='registered'?'Registered':'NEW FARMER'}</span>
@@ -782,15 +783,15 @@ const visitFarmerSearchResults = document.getElementById('visitFarmerSearchResul
 
 if (visitFarmerSearchInput && visitFarmerSearchResults) {
   visitFarmerSearchInput.addEventListener('input', () => {
-    const query = visitFarmerSearchInput.value.trim().toLowerCase();
+    const query = normalizeVisitMatchValue(visitFarmerSearchInput.value);
     visitFarmerSearchResults.innerHTML = '';
 
     if (!query) return;
 
     const matches = farmers.filter(f => {
-      const name = String(f.name || '').toLowerCase();
-      const reg = String(f.reg || '').toLowerCase();
-      const phone = String(f.phone || '').toLowerCase();
+      const name = normalizeVisitMatchValue(f.name);
+      const reg = normalizeVisitMatchValue(f.reg);
+      const phone = normalizeVisitMatchValue(f.phone);
 
       return name.includes(query) ||
              reg.includes(query) ||
