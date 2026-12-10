@@ -702,7 +702,7 @@ function render(){
  });
  $('newfarmers').textContent=[...farmerStatus.values()].filter(s=>s==='new').length;
  const q=normalizeVisitMatchValue($('search').value);
- const filtered=visits.filter(v=>normalizeVisitMatchValue(v.name+' '+v.reg+' '+(v.phone||'')+' '+v.village+' '+v.activity).includes(q)).slice().reverse();
+ const filtered=visits.filter(v=>v.date===now&&normalizeVisitMatchValue(v.name+' '+v.reg+' '+(v.phone||'')+' '+v.village+' '+v.activity).includes(q)).slice().reverse();
  $('history').innerHTML=filtered.length?filtered.map(v=>`
  <div class="visit">
  <b>${esc(v.name)}</b> <span class="tag">${v.status==='registered'?'Registered':'NEW FARMER'}</span>
