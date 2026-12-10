@@ -241,17 +241,45 @@
       ).join('');
       updateActivityMetricOptions();
     }
-    const targetIds = new Set();
-    const targetOptions = [];
-    METRICS.forEach(m => {
-      const id = m.targetId || m.id;
-      if (targetIds.has(id)) return;
-      targetIds.add(id);
-      targetOptions.push('<option value="' + id + '">' +
-        esc(m.targetId === 'ai_total' ? '1. Artificial Insemination — Cattle + Buffalo + Goat' : m.section + ' — ' + m.label) +
-        '</option>');
+    updateTargetMetricOptions();
+  }
+
+  function updateTargetMetricOptions() {
+    const groupId = $('mrTargetGroup') ? $('mrTargetGroup').value : '';
+    const sectionSelect = $('mrTargetSection');
+    const inputBox = $('mrTargetInputs');
+    if (!sectionSelect || !inputBox) return;
+    const sections = Array.from(new Set(METRICS
+      .filter(m => m.group === groupId)
+      .map(m => m.section)));
+    sectionSelect.innerHTML = sections.map(section =>
+      '<option value="' + esc(section) + '">' + esc(section) + '</option>'
+    ).join('');
+    const section = sectionSelect.value;
+    const seen = new Set();
+    const metrics = METRICS.filter(m => m.group === groupId && m.section === section);
+    inputBox.innerHTML = metrics.filter(m => {
+      const key = m.targetId || m.id;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).map(m => {
+      const key = m.targetId || m.id;
+      const label = key === 'ai_total'
+        ? 'Annual Target – Total Artificial Insemination (Cattle + Buffalo + Goat)'
+        : m.label;
+      const value = targetFor(m, yearValue());
+      return '<label>' + esc(label) + '</label><input type="number" min="0" step="0.01" inputmode="decimal" data-target-id="' + esc(key) + '" value="' + (value ? esc(value) : '') + '" placeholder="වාර්ෂික ඉලක්කය">';
+    }).join('');
+  }
+
+  function syncTargetInputValues() {
+    const year = yearValue();
+    document.querySelectorAll('#mrTargetInputs [data-target-id]').forEach(input => {
+      const key = input.getAttribute('data-target-id');
+      const value = Number((state.targets && state.targets[year] && state.targets[year][key]) || 0);
+      input.value = value ? String(value) : '';
     });
-    if ($('mrTargetMetric')) $('mrTargetMetric').innerHTML = targetOptions.join('');
   }
 
   function renderSummary() {
@@ -351,11 +379,7 @@
     renderLeaveHistory();
     const year = month.slice(0,4);
     if ($('mrTargetYear')) $('mrTargetYear').textContent = year;
-    const targetMetric = $('mrTargetMetric');
-    if (targetMetric) {
-      const m = METRICS.find(x => (x.targetId || x.id) === targetMetric.value);
-      $('mrAnnualTarget').value = m ? targetFor(m,year) || '' : '';
-    }
+    syncTargetInputValues();
     const leaveType = $('mrLeaveType');
     if (leaveType) $('mrLeaveType').value = 'casual';
   }
@@ -369,15 +393,18 @@
   }
 
   function saveTarget() {
-    const metric = METRICS.find(x => (x.targetId || x.id) === $('mrTargetMetric').value);
-    const amount = Number($('mrAnnualTarget').value);
-    if (!metric || !Number.isFinite(amount) || amount < 0) {
-      alert('නිවැරදි Annual Target අගයක් ඇතුළත් කරන්න.');
+    const fields = Array.from(document.querySelectorAll('#mrTargetInputs [data-target-id]'));
+    const values = fields.filter(input => input.value.trim() !== '').map(input => ({
+      key: input.getAttribute('data-target-id'),
+      amount: Number(input.value)
+    }));
+    if (!values.length || values.some(x => !Number.isFinite(x.amount) || x.amount < 0)) {
+      alert('අවම වශයෙන් එක් වාර්තා අයිතමයකට හෝ නිවැරදි Annual Target අගයක් ඇතුළත් කරන්න.');
       return;
     }
     const year = yearValue();
     state.targets[year] = state.targets[year] || {};
-    state.targets[year][metric.targetId || metric.id] = amount;
+    values.forEach(x => { state.targets[year][x.key] = x.amount; });
     persist(true);
   }
 
@@ -504,12 +531,13 @@
     });
     $('mrMetricGroup').addEventListener('change', () => updateActivityMetricOptions());
     $('mrMetricSection').addEventListener('change', () => updateActivityMetricOptions());
+    $('mrTargetGroup').addEventListener('change', () => updateTargetMetricOptions());
+    $('mrTargetSection').addEventListener('change', () => updateTargetMetricOptions());
     $('mrSaveProfileBtn').addEventListener('click',saveProfile);
     $('mrSaveTargetBtn').addEventListener('click',saveTarget);
     $('mrSaveActivityBtn').addEventListener('click',saveActivity);
     $('mrSaveLeaveBtn').addEventListener('click',saveLeave);
     $('mrPrintBtn').addEventListener('click',printReport);
-    $('mrTargetMetric').addEventListener('change',render);
     $('mrUndoBtn').addEventListener('click',() => {
       if (!state.backups || !state.backups.length) { alert('Restore කිරීමට පෙර Backup එකක් නැත.'); return; }
       if (!confirm('Monthly Report එකේ පෙර Backup එක Restore කරන්නද?')) return;
