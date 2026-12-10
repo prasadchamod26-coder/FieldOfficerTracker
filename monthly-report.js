@@ -523,7 +523,7 @@
     $('mrOffice').value = state.profile.office || '';
     $('mrTargetYear').textContent = now.getFullYear();
 
-    const screens = ['mainAppScreen','farmerVisitsScreen','areaDashboardScreen','aiDashboardScreen','userProfileScreen'];
+    const screens = ['mainAppScreen','farmerVisitsScreen','areaDashboardScreen','aiDashboardScreen','userProfileScreen','farmerDirectoryScreen'];
     nav.addEventListener('click', () => {
       screens.forEach(id => { if ($(id)) $(id).style.display='none'; });
       screen.style.display='block';
