@@ -214,10 +214,34 @@
     return m ? m.label : id;
   }
 
-  function populateMetricSelects() {
-    const opts = METRICS.filter(m => m.mode !== 'auto').map(m =>
-      '<option value="' + m.id + '">' + esc(m.section + ' — ' + m.label) + '</option>'
+  function updateActivityMetricOptions(preferredMetric) {
+    const groupId = $('mrMetricGroup') ? $('mrMetricGroup').value : '';
+    const sectionSelect = $('mrMetricSection');
+    const metricSelect = $('mrMetric');
+    if (!sectionSelect || !metricSelect) return;
+    const sections = Array.from(new Set(METRICS
+      .filter(m => m.mode !== 'auto' && m.group === groupId)
+      .map(m => m.section)));
+    sectionSelect.innerHTML = sections.map(section =>
+      '<option value="' + esc(section) + '">' + esc(section) + '</option>'
     ).join('');
+    const section = sectionSelect.value;
+    const metrics = METRICS.filter(m => m.mode !== 'auto' && m.group === groupId && m.section === section);
+    metricSelect.innerHTML = metrics.map(m =>
+      '<option value="' + m.id + '">' + esc(m.label) + '</option>'
+    ).join('');
+    if (preferredMetric && metrics.some(m => m.id === preferredMetric)) {
+      metricSelect.value = preferredMetric;
+    }
+  }
+
+  function populateMetricSelects() {
+    if ($('mrMetricGroup')) {
+      $('mrMetricGroup').innerHTML = GROUPS.map(group =>
+        '<option value="' + group.id + '">' + esc(group.title) + '</option>'
+      ).join('');
+      updateActivityMetricOptions();
+    }
     const targetIds = new Set();
     const targetOptions = [];
     METRICS.forEach(m => {
@@ -228,7 +252,6 @@
         esc(m.targetId === 'ai_total' ? '1. Artificial Insemination — Cattle + Buffalo + Goat' : m.section + ' — ' + m.label) +
         '</option>');
     });
-    if ($('mrMetric')) $('mrMetric').innerHTML = opts;
     if ($('mrTargetMetric')) $('mrTargetMetric').innerHTML = targetOptions.join('');
   }
 
@@ -477,6 +500,8 @@
       $('mrLeaveDate').value = $('mrMonth').value+'-01';
       render();
     });
+    $('mrMetricGroup').addEventListener('change', () => updateActivityMetricOptions());
+    $('mrMetricSection').addEventListener('change', () => updateActivityMetricOptions());
     $('mrSaveProfileBtn').addEventListener('click',saveProfile);
     $('mrSaveTargetBtn').addEventListener('click',saveTarget);
     $('mrSaveActivityBtn').addEventListener('click',saveActivity);
