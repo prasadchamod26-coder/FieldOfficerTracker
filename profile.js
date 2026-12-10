@@ -49,16 +49,14 @@ function getAllVillages() {
     .map(f => String(f.village || '').trim())
     .filter(Boolean);
 
-  return [...new Set([
-    ...villages.map(v => String(v || '').trim()).filter(Boolean),
+  return uniqueCaseInsensitive([
+    ...villages,
     ...farmerVillages
-  ])].sort((a, b) => a.localeCompare(b, 'si'));
+  ]).sort((a, b) => a.localeCompare(b, 'si'));
 }
 
 function saveVillages() {
-  villages = [...new Set(
-    villages.map(v => String(v || '').trim()).filter(Boolean)
-  )];
+  villages = uniqueCaseInsensitive(villages);
 
   localStorage.setItem(VILLAGE_KEY, JSON.stringify(villages));
 }
@@ -86,9 +84,10 @@ function refreshVillageDropdown(selectedValue = null) {
     select.appendChild(option);
   });
 
-  if (allVillages.includes(currentValue)) {
-    select.value = currentValue;
-  }
+  const matchedVillage = allVillages.find(
+    village => normalizeFarmerMatchValue(village) === normalizeFarmerMatchValue(currentValue)
+  );
+  if (matchedVillage) select.value = matchedVillage;
 }
 
 function addVillage(villageName) {
@@ -100,7 +99,7 @@ function addVillage(villageName) {
   }
 
   const exists = getAllVillages().some(
-    v => v.toLocaleLowerCase() === name.toLocaleLowerCase()
+    v => normalizeFarmerMatchValue(v) === normalizeFarmerMatchValue(name)
   );
 
   if (!exists) {
@@ -139,16 +138,14 @@ function initializeVillageManagement() {
 // ======================================
 
 function getAllVisitVillages() {
-  return [...new Set([
+  return uniqueCaseInsensitive([
     ...getAllVillages(),
-    ...visitVillages.map(v => String(v || '').trim()).filter(Boolean)
-  ])].sort((a, b) => a.localeCompare(b, 'si'));
+    ...visitVillages
+  ]).sort((a, b) => a.localeCompare(b, 'si'));
 }
 
 function saveVisitVillages() {
-  visitVillages = [...new Set(
-    visitVillages.map(v => String(v || '').trim()).filter(Boolean)
-  )];
+  visitVillages = uniqueCaseInsensitive(visitVillages);
 
   localStorage.setItem(VISIT_VILLAGE_KEY, JSON.stringify(visitVillages));
 }
@@ -176,9 +173,10 @@ function refreshVisitVillageDropdown(selectedValue = null) {
     select.appendChild(option);
   });
 
-  if (allVillages.includes(currentValue)) {
-    select.value = currentValue;
-  }
+  const matchedVillage = allVillages.find(
+    village => normalizeFarmerMatchValue(village) === normalizeFarmerMatchValue(currentValue)
+  );
+  if (matchedVillage) select.value = matchedVillage;
 }
 
 function addVisitVillage(villageName) {
@@ -190,7 +188,7 @@ function addVisitVillage(villageName) {
   }
 
   const exists = getAllVisitVillages().some(
-    v => v.toLocaleLowerCase() === name.toLocaleLowerCase()
+    v => normalizeFarmerMatchValue(v) === normalizeFarmerMatchValue(name)
   );
 
   if (!exists) {
@@ -318,8 +316,151 @@ function isLivestockUpdateDue(farmer) {
   return new Date() >= next;
 }
 
+// Farm Visit GPS Location එක Farmer Profile එකට ගැළපීමෙන් එකතු කිරීම
+function normalizeFarmerMatchValue(value) {
+  return String(value || '').normalize('NFC').trim().toLocaleLowerCase().replace(/\s+/g, ' ');
+}
+
+function uniqueCaseInsensitive(values) {
+  const unique = new Map();
+  values.forEach(value => {
+    const original = String(value || '').trim();
+    const key = normalizeFarmerMatchValue(original);
+    if (key && !unique.has(key)) unique.set(key, original);
+  });
+  return [...unique.values()];
+}
+
+function isVisitForFarmer(visit, farmer) {
+  if (!visit || !farmer) return false;
+
+  if (visit.farmerId) {
+    return !!farmer.id && String(visit.farmerId) === String(farmer.id);
+  }
+
+  const visitName = normalizeFarmerMatchValue(visit.name);
+  const farmerName = normalizeFarmerMatchValue(farmer.name);
+  if (!visitName || !farmerName || visitName !== farmerName) return false;
+
+  const visitReg = normalizeFarmerMatchValue(visit.reg);
+  const farmerReg = normalizeFarmerMatchValue(farmer.reg);
+  if (visitReg && farmerReg && visitReg !== farmerReg) return false;
+
+  const visitPhone = normalizeFarmerMatchValue(visit.phone);
+  const farmerPhone = normalizeFarmerMatchValue(farmer.phone);
+  if ((!visitReg || !farmerReg) && visitPhone && farmerPhone &&
+      visitPhone !== farmerPhone) return false;
+
+  return true;
+}
+
+// Farmer Profile එකේ Reg. අංකය ගැළපෙන සියලු පැරණි Farm Visit වලට එක් කිරීම.
+function syncFarmerRegistrationToVisits(farmer) {
+  if (!farmer || !farmer.reg || !Array.isArray(visits)) return false;
+  const registrationNo = String(farmer.reg).trim();
+  if (!registrationNo) return false;
+  let changed = false;
+  visits.forEach(visit => {
+    if (!isVisitForFarmer(visit, farmer)) return;
+    if (!String(visit.reg || '').trim()) {
+      visit.reg = registrationNo;
+      if (visit.status === 'new') visit.status = 'registered';
+      changed = true;
+    }
+  });
+  return changed;
+}
+
+// Farm Visit එකකින් අලුත් Reg. අංකයක් ලැබුණොත් Farmer Profile එකටත් සම්බන්ධ කරයි.
+function syncFarmerRegistrationFromVisit(visit) {
+  if (!visit || !String(visit.reg || '').trim() || !Array.isArray(farmers)) return false;
+  let farmer = visit.farmerId
+    ? farmers.find(f => String(f.id) === String(visit.farmerId))
+    : null;
+  if (!farmer) farmer = farmers.find(f => isVisitForFarmer(visit, f));
+  if (!farmer) return false;
+  const visitReg = normalizeFarmerMatchValue(visit.reg);
+  const farmerReg = normalizeFarmerMatchValue(farmer.reg);
+  if (farmerReg && farmerReg !== visitReg) return false;
+  let changed = false;
+  if (!farmerReg) {
+    farmer.reg = String(visit.reg).trim();
+    farmer.status = 'registered';
+    farmer.updatedAt = new Date().toISOString();
+    changed = true;
+  }
+  if (syncFarmerRegistrationToVisits(farmer)) changed = true;
+  if (changed) saveFarmers();
+  return changed;
+}
+
+function getLatestFarmerVisitLocation(farmer) {
+  if (!farmer || !Array.isArray(visits)) return null;
+  const matches = visits.filter(visit =>
+    isVisitForFarmer(visit, farmer) &&
+    visit.latitude !== '' && visit.latitude !== null &&
+    visit.longitude !== '' && visit.longitude !== null &&
+    Number.isFinite(Number(visit.latitude)) &&
+    Number.isFinite(Number(visit.longitude))
+  );
+
+  matches.sort((a, b) => {
+    const aTime = new Date(a.gpsTimestamp || a.date || 0).getTime() || 0;
+    const bTime = new Date(b.gpsTimestamp || b.date || 0).getTime() || 0;
+    return bTime - aTime;
+  });
+
+  return matches[0] || null;
+}
+
+function syncFarmerLocationFromVisit(visit) {
+  if (!visit || !Array.isArray(farmers)) return false;
+
+  let farmer = visit.farmerId
+    ? farmers.find(f => String(f.id) === String(visit.farmerId))
+    : null;
+
+  if (!farmer) {
+    farmer = farmers.find(f => isVisitForFarmer(visit, f));
+  }
+
+  if (!farmer ||
+      visit.latitude === '' || visit.latitude === null ||
+      visit.longitude === '' || visit.longitude === null ||
+      !Number.isFinite(Number(visit.latitude)) ||
+      !Number.isFinite(Number(visit.longitude))) return false;
+
+  const visitTime = new Date(visit.gpsTimestamp || visit.date || Date.now()).getTime();
+  const savedTime = farmer.locationUpdatedAt
+    ? new Date(farmer.locationUpdatedAt).getTime()
+    : 0;
+
+  if (farmer.latitude && farmer.longitude &&
+      (!Number.isFinite(visitTime) || visitTime < savedTime)) return false;
+
+  const latitude = String(visit.latitude);
+  const longitude = String(visit.longitude);
+  if (String(farmer.latitude || '') === latitude &&
+      String(farmer.longitude || '') === longitude) return false;
+
+  farmer.latitude = latitude;
+  farmer.longitude = longitude;
+  farmer.gpsAccuracy = visit.gpsAccuracy || '';
+  farmer.locationUpdatedAt = visit.gpsTimestamp || new Date().toISOString();
+  farmer.locationSourceVisitId = visit.id || '';
+  farmer.updatedAt = new Date().toISOString();
+
+  saveFarmers();
+  return true;
+}
+
 // Farmer Profile එකක් Save කිරීම
 function addFarmerProfile(data) {
+  const previousVisitLocation = getLatestFarmerVisitLocation({
+    name: data.name,
+    reg: data.reg,
+    phone: data.phone
+  });
   const farmer = {
     id: createFarmerId(),
     name: data.name || '',
@@ -327,8 +468,11 @@ function addFarmerProfile(data) {
     phone: data.phone || '',
     status: data.status || 'new',
     village: data.village || '',
-    latitude: data.latitude || '',
-    longitude: data.longitude || '',
+    latitude: data.latitude || previousVisitLocation?.latitude || '',
+    longitude: data.longitude || previousVisitLocation?.longitude || '',
+    gpsAccuracy: data.gpsAccuracy || previousVisitLocation?.gpsAccuracy || '',
+    locationUpdatedAt: data.locationUpdatedAt || previousVisitLocation?.gpsTimestamp || '',
+    locationSourceVisitId: previousVisitLocation?.id || '',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     livestock: data.livestock || {},
@@ -337,6 +481,10 @@ function addFarmerProfile(data) {
   };
 
   farmers.push(farmer);
+
+  // Profile එකට Reg. අංකයක් සමඟ එක් කළේ නම් පෙර තිබූ ගැළපෙන Visits වලටත් එය එක් කරයි.
+  if (farmer.reg) syncFarmerRegistrationToVisits(farmer);
+
   saveFarmers();
 
   return farmer;
@@ -360,6 +508,9 @@ function updateFarmerLivestock(farmerId, livestock, shouldSave = true) {
   farmer.livestock = livestock;
   farmer.livestockUpdatedAt = new Date().toISOString();
   farmer.updatedAt = new Date().toISOString();
+
+  // Reg. අංකය එකතු/වෙනස් කළ විට ගැළපෙන පැරණි Farm Visit සටහන් යාවත්කාලීන කරයි.
+  if (farmer.reg) syncFarmerRegistrationToVisits(farmer);
 
   if (shouldSave) saveFarmers();
 }
@@ -453,6 +604,7 @@ function addInseminationRecord(data) {
     animalTag: data.animalTag || '',
     inseminationDate: data.inseminationDate || '',
     semenStrawNo: data.semenStrawNo || '',
+    ...(data.voucherNo ? { voucherNo: String(data.voucherNo).trim() } : {}),
     officer: data.officer || '',
     isHistorical: data.isHistorical === true,
     historicalFollowupPending: data.isHistorical === true,
@@ -1111,6 +1263,28 @@ document.getElementById('saveFarmerBtn').addEventListener('click',()=>{
     return;
   }
 
+  if (!editingLivestockFarmerId) {
+    const reg = normalizeFarmerMatchValue(document.getElementById('profileReg').value);
+    const phone = normalizeFarmerMatchValue(document.getElementById('profilePhone').value);
+    const duplicate = farmers.find(existing => {
+      if (normalizeFarmerMatchValue(existing.name) !== normalizeFarmerMatchValue(name)) {
+        return false;
+      }
+      const existingReg = normalizeFarmerMatchValue(existing.reg);
+      const existingPhone = normalizeFarmerMatchValue(existing.phone);
+      return (!reg || !existingReg || reg === existingReg) &&
+        (!phone || !existingPhone || phone === existingPhone);
+    });
+
+    if (duplicate) {
+      alert('මෙම නමට ගැළපෙන ගොවි පැතිකඩක් දැනටමත් තිබෙනවා. නැවත Register නොකර එම පැතිකඩ තෝරන්න.');
+      document.getElementById('farmerSelect').value = String(duplicate.id);
+      showFarmerDetails(duplicate);
+      document.getElementById('farmerProfileForm').style.display = 'none';
+      return;
+    }
+  }
+
   let farmer;
 
   if(editingLivestockFarmerId){
@@ -1169,15 +1343,15 @@ const farmerSearchResults = document.getElementById('farmerSearchResults');
 
 if (farmerSearchInput && farmerSearchResults) {
   farmerSearchInput.addEventListener('input', () => {
-    const query = farmerSearchInput.value.trim().toLowerCase();
+    const query = normalizeFarmerMatchValue(farmerSearchInput.value);
     farmerSearchResults.innerHTML = '';
 
     if (!query) return;
 
     const matches = farmers.filter(f => {
-      const name = String(f.name || '').toLowerCase();
-      const reg = String(f.reg || '').toLowerCase();
-      const phone = String(f.phone || '').toLowerCase();
+      const name = normalizeFarmerMatchValue(f.name);
+      const reg = normalizeFarmerMatchValue(f.reg);
+      const phone = normalizeFarmerMatchValue(f.phone);
 
       return name.includes(query) ||
              reg.includes(query) ||
@@ -1424,6 +1598,7 @@ function renderAiRecords(farmerId){
         <p><b>සත්ව අංකය:</b> ${aiSafeText(r.animalTag||'-')}</p>
         <p><b>සිංචන දිනය:</b> ${aiSafeText(r.inseminationDate||'-')}</p>
         <p><b>වීර්ය මාත්‍රා අංකය:</b> ${aiSafeText(r.semenStrawNo||'-')}</p>
+        <p><b>කෘතීම සිංචන වවුචර් අංකය:</b> ${aiSafeText(r.voucherNo||'-')}</p>
         <p><b>නිලධාරියා:</b> ${aiSafeText(r.officer||'-')}</p>
         <p><b>ගැබ් පරීක්ෂණ දිනය:</b> ${aiSafeText(r.pregnancyCheckDate||'-')}</p>
         <p><b>ප්‍රතිඵලය:</b> ${resultNames[r.result]||aiSafeText(r.result)}</p>
@@ -1616,15 +1791,15 @@ const aiFarmerSearchResults = document.getElementById('aiFarmerSearchResults');
 
 if (aiFarmerSearchInput && aiFarmerSearchResults) {
   aiFarmerSearchInput.addEventListener('input', () => {
-    const query = aiFarmerSearchInput.value.trim().toLowerCase();
+    const query = normalizeFarmerMatchValue(aiFarmerSearchInput.value);
     aiFarmerSearchResults.innerHTML = '';
 
     if (!query) return;
 
     const matches = farmers.filter(f => {
-      const name = String(f.name || '').toLowerCase();
-      const reg = String(f.reg || '').toLowerCase();
-      const phone = String(f.phone || '').toLowerCase();
+      const name = normalizeFarmerMatchValue(f.name);
+      const reg = normalizeFarmerMatchValue(f.reg);
+      const phone = normalizeFarmerMatchValue(f.phone);
 
       return name.includes(query) ||
              reg.includes(query) ||
@@ -1781,13 +1956,13 @@ function renderExternalAiFarmerSearch(query = '') {
   if (!box) return;
 
   box.innerHTML = '';
-  const normalized = query.trim().toLowerCase();
+  const normalized = normalizeFarmerMatchValue(query);
 
   if (!normalized) return;
 
   const matches = getExternalAiFarmers().filter(f => {
     return [f.name, f.phone, f.village, f.reg]
-      .some(value => String(value || '').toLowerCase().includes(normalized));
+      .some(value => normalizeFarmerMatchValue(value).includes(normalized));
   });
 
   if (!matches.length) {
@@ -1957,7 +2132,7 @@ const historicalFarmerSearch =
 
 if (historicalFarmerSearch) {
   historicalFarmerSearch.addEventListener('input', () => {
-    const query = historicalFarmerSearch.value.trim().toLowerCase();
+    const query = normalizeFarmerMatchValue(historicalFarmerSearch.value);
     const box =
       document.getElementById('historicalAiFarmerSearchResults');
 
@@ -1967,7 +2142,7 @@ if (historicalFarmerSearch) {
     const matches = farmers.filter(f => {
       return [f.name, f.reg, f.phone]
         .some(value =>
-          String(value || '').toLowerCase().includes(query)
+          normalizeFarmerMatchValue(value).includes(query)
         );
     });
 
@@ -2001,7 +2176,7 @@ const historicalExternalSearch =
 
 if (historicalExternalSearch) {
   historicalExternalSearch.addEventListener('input', () => {
-    const query = historicalExternalSearch.value.trim().toLowerCase();
+    const query = normalizeFarmerMatchValue(historicalExternalSearch.value);
     const box =
       document.getElementById('historicalAiExternalFarmerSearchResults');
 
@@ -2011,7 +2186,7 @@ if (historicalExternalSearch) {
     const matches = getExternalAiFarmers().filter(f => {
       return [f.name, f.phone, f.village, f.reg]
         .some(value =>
-          String(value || '').toLowerCase().includes(query)
+          normalizeFarmerMatchValue(value).includes(query)
         );
     });
 
@@ -2194,11 +2369,12 @@ document.getElementById('saveAiRecordBtn').addEventListener('click',()=>{
     animalTag: document.getElementById('aiAnimalTag').value.trim(),
     inseminationDate,
     semenStrawNo: document.getElementById('aiStrawNo').value.trim(),
+    voucherNo: document.getElementById('aiVoucherNo').value.trim(),
     officer: document.getElementById('aiOfficer').value.trim(),
     isHistorical
   });
 
-  ['aiAnimalTag', 'aiDate', 'aiStrawNo', 'aiOfficer']
+  ['aiAnimalTag', 'aiDate', 'aiStrawNo', 'aiVoucherNo', 'aiOfficer']
     .forEach(id => document.getElementById(id).value = '');
 
 
@@ -2212,6 +2388,7 @@ document.getElementById('saveAiRecordBtn').addEventListener('click',()=>{
 
 renderLivestockInputs();
 initializeVillageManagement();
+migrateCaseInsensitiveDuplicates();
 initializeVisitVillageManagement();
 initializeAreaStatisticsDashboard();
 refreshFarmerSelect();
@@ -2219,6 +2396,260 @@ refreshAiFarmerSelect();
 renderAiFollowups();
 resumeHistoricalAiFollowup();
 
+
+// ======================================
+// SAFE ONE-TIME-AT-A-TIME DATA NORMALIZATION
+// ======================================
+
+function farmerIdentityValuesCompatible(a, b) {
+  const aReg = normalizeFarmerMatchValue(a.reg);
+  const bReg = normalizeFarmerMatchValue(b.reg);
+  const aPhone = normalizeFarmerMatchValue(a.phone);
+  const bPhone = normalizeFarmerMatchValue(b.phone);
+
+  if (aReg && bReg && aReg !== bReg) return false;
+  if (aPhone && bPhone && aPhone !== bPhone) return false;
+  return true;
+}
+
+function mergeDuplicateFarmerProfiles() {
+  const groups = [];
+
+  farmers.forEach(farmer => {
+    const nameKey = normalizeFarmerMatchValue(farmer.name);
+    if (!nameKey) {
+      groups.push([farmer]);
+      return;
+    }
+
+    let group = groups.find(items =>
+      normalizeFarmerMatchValue(items[0].name) === nameKey &&
+      items.every(existing => farmerIdentityValuesCompatible(existing, farmer))
+    );
+
+    if (!group) {
+      group = [];
+      groups.push(group);
+    }
+    group.push(farmer);
+  });
+
+  let changed = false;
+  const mergedFarmers = [];
+
+  groups.forEach(group => {
+    if (group.length === 1) {
+      mergedFarmers.push(group[0]);
+      return;
+    }
+
+    // Keep the oldest profile ID as the permanent primary ID.
+    group.sort((a, b) => {
+      const aTime = new Date(a.createdAt || 0).getTime() || 0;
+      const bTime = new Date(b.createdAt || 0).getTime() || 0;
+      return aTime - bTime;
+    });
+
+    const primary = group[0];
+    const duplicates = group.slice(1);
+    const snapshots = Array.isArray(primary.mergedProfileSnapshots)
+      ? primary.mergedProfileSnapshots.slice()
+      : [];
+
+    duplicates.forEach(duplicate => {
+      snapshots.push(JSON.parse(JSON.stringify(duplicate)));
+
+      Object.keys(duplicate).forEach(key => {
+        if (['id', 'name', 'livestock', 'livestockHistory',
+             'mergedProfileSnapshots', 'createdAt', 'updatedAt'].includes(key)) return;
+        const current = primary[key];
+        const incoming = duplicate[key];
+        const currentEmpty = current === undefined || current === null || current === '';
+        const incomingEmpty = incoming === undefined || incoming === null || incoming === '';
+        if (currentEmpty && !incomingEmpty) primary[key] = incoming;
+      });
+
+      if (Array.isArray(duplicate.livestockHistory)) {
+        primary.livestockHistory = [
+          ...(primary.livestockHistory || []),
+          ...duplicate.livestockHistory
+        ];
+      }
+      if (duplicate.livestock && Object.keys(duplicate.livestock).length) {
+        primary.livestockHistory = primary.livestockHistory || [];
+        primary.livestockHistory.push({
+          updatedAt: duplicate.livestockUpdatedAt || duplicate.updatedAt || duplicate.createdAt || '',
+          livestock: JSON.parse(JSON.stringify(duplicate.livestock)),
+          preservedFromMergedProfile: duplicate.id
+        });
+      }
+
+      if (window.queueProfileCloudDelete) {
+        window.queueProfileCloudDelete('farmers', duplicate.id);
+      }
+
+      if (Array.isArray(visits)) {
+        visits.forEach(visit => {
+          if (String(visit.farmerId || '') === String(duplicate.id)) {
+            visit.farmerId = primary.id;
+            changed = true;
+          }
+        });
+      }
+
+      inseminations.forEach(record => {
+        if (String(record.farmerId || '') === String(duplicate.id)) {
+          record.farmerId = primary.id;
+          changed = true;
+        }
+      });
+    });
+
+    // Use the most recently updated livestock snapshot as the active one.
+    const livestockSources = group
+      .filter(item => item.livestock && Object.keys(item.livestock).length)
+      .sort((a, b) => {
+        const aTime = new Date(a.livestockUpdatedAt || a.updatedAt || 0).getTime() || 0;
+        const bTime = new Date(b.livestockUpdatedAt || b.updatedAt || 0).getTime() || 0;
+        return bTime - aTime;
+      });
+    if (livestockSources.length) {
+      primary.livestock = JSON.parse(JSON.stringify(livestockSources[0].livestock));
+      primary.livestockUpdatedAt =
+        livestockSources[0].livestockUpdatedAt || primary.livestockUpdatedAt || '';
+    }
+
+    primary.mergedProfileSnapshots = snapshots;
+    primary.createdAt = group
+      .map(item => item.createdAt)
+      .filter(Boolean)
+      .sort()[0] || primary.createdAt || '';
+    primary.updatedAt = new Date().toISOString();
+    mergedFarmers.push(primary);
+    changed = true;
+  });
+
+  if (changed) farmers = mergedFarmers;
+
+  // Link older visits that have no farmerId, without changing their saved details.
+  if (Array.isArray(visits)) {
+    visits.forEach(visit => {
+      if (visit.farmerId) return;
+      const match = farmers.find(farmer => isVisitForFarmer(visit, farmer));
+      if (match) {
+        visit.farmerId = match.id;
+        changed = true;
+      }
+    });
+  }
+
+  return changed;
+}
+
+function normalizeExistingFarmAreaNames() {
+  const allNames = [
+    ...villages,
+    ...visitVillages,
+    ...farmers.map(f => f.village || ''),
+    ...(Array.isArray(visits) ? visits.map(v => v.village || '') : [])
+  ];
+
+  const canonical = new Map();
+  allNames.forEach(value => {
+    const display = String(value || '').normalize('NFC').trim().replace(/\\s+/g, ' ');
+    const key = normalizeFarmerMatchValue(display);
+    if (key && !canonical.has(key)) canonical.set(key, display);
+  });
+
+  let changed = false;
+  const canonicalName = value => {
+    const key = normalizeFarmerMatchValue(value);
+    return key ? (canonical.get(key) || String(value).trim()) : (value || '');
+  };
+
+  farmers.forEach(farmer => {
+    const next = canonicalName(farmer.village);
+    if (next !== (farmer.village || '')) {
+      farmer.village = next;
+      changed = true;
+    }
+  });
+
+  if (Array.isArray(visits)) {
+    visits.forEach(visit => {
+      const next = canonicalName(visit.village);
+      if (next !== (visit.village || '')) {
+        visit.village = next;
+        changed = true;
+      }
+    });
+  }
+
+  const nextVillages = uniqueCaseInsensitive(villages.map(canonicalName));
+  const nextVisitVillages = uniqueCaseInsensitive(visitVillages.map(canonicalName))
+    .filter(name => !nextVillages.some(v => normalizeFarmerMatchValue(v) === normalizeFarmerMatchValue(name)));
+
+  if (JSON.stringify(nextVillages) !== JSON.stringify(villages)) {
+    villages = nextVillages;
+    localStorage.setItem(VILLAGE_KEY, JSON.stringify(villages));
+    changed = true;
+  }
+  if (JSON.stringify(nextVisitVillages) !== JSON.stringify(visitVillages)) {
+    visitVillages = nextVisitVillages;
+    localStorage.setItem(VISIT_VILLAGE_KEY, JSON.stringify(visitVillages));
+    changed = true;
+  }
+
+  return changed;
+}
+
+function migrateCaseInsensitiveDuplicates() {
+  const beforeFarmers = JSON.stringify(farmers);
+  const beforeAI = JSON.stringify(inseminations);
+  const beforeVisits = JSON.stringify(visits);
+  const beforeVillages = JSON.stringify(villages);
+  const beforeVisitVillages = JSON.stringify(visitVillages);
+
+  const farmerChanged = mergeDuplicateFarmerProfiles();
+  // Cloud/local දත්ත එකතු වූ පසුවත් Profile Reg. අංක හිස් පැරණි Visits වලට පුරවයි.
+  farmers.forEach(farmer => syncFarmerRegistrationToVisits(farmer));
+  const areasChanged = normalizeExistingFarmAreaNames();
+  const aiChanged = beforeAI !== JSON.stringify(inseminations);
+  const visitsChanged = beforeVisits !== JSON.stringify(visits);
+  const farmersChanged = farmerChanged || beforeFarmers !== JSON.stringify(farmers);
+
+  if (farmersChanged || aiChanged || visitsChanged || areasChanged) {
+    backupBeforeProfileChange();
+
+    if (farmersChanged) {
+      localStorage.setItem(FARMER_KEY, JSON.stringify(farmers));
+      if (window.syncProfileData) window.syncProfileData();
+    }
+    if (aiChanged) {
+      localStorage.setItem(AI_KEY, JSON.stringify(inseminations));
+    }
+    if (visitsChanged || areasChanged) {
+      if (typeof save === 'function') save();
+    }
+    if (JSON.stringify(villages) !== beforeVillages) {
+      localStorage.setItem(VILLAGE_KEY, JSON.stringify(villages));
+    }
+    if (JSON.stringify(visitVillages) !== beforeVisitVillages) {
+      localStorage.setItem(VISIT_VILLAGE_KEY, JSON.stringify(visitVillages));
+    }
+
+    refreshFarmerSelect();
+    refreshAiFarmerSelect();
+    refreshVillageDropdown();
+    refreshVisitVillageDropdown();
+    refreshAreaStatisticsDashboard();
+  }
+
+  return farmersChanged || aiChanged || visitsChanged || areasChanged;
+}
+
+// Called after cloud data has been downloaded and combined with local data.
+window.afterCloudDataSync = migrateCaseInsensitiveDuplicates;
 
 // AREA STATISTICS DASHBOARD
 function areaNumber(value) {
@@ -2233,7 +2664,7 @@ function getAreaStatsFarmers() {
   if (village === '__ALL__') return farmers;
 
   return farmers.filter(f =>
-    String(f.village || '').trim() === village
+    normalizeFarmerMatchValue(f.village) === normalizeFarmerMatchValue(village)
   );
 }
 
@@ -2242,9 +2673,9 @@ function refreshAreaStatisticsDashboard() {
   if (!filter) return;
 
   const previous = filter.value || '__ALL__';
-  const villages = [...new Set(
-    farmers.map(f => String(f.village || '').trim()).filter(Boolean)
-  )].sort((a, b) => a.localeCompare(b, 'si'));
+  const villages = uniqueCaseInsensitive(
+    farmers.map(f => f.village)
+  ).sort((a, b) => a.localeCompare(b, 'si'));
 
   filter.innerHTML = '';
 
@@ -2260,8 +2691,10 @@ function refreshAreaStatisticsDashboard() {
     filter.appendChild(option);
   });
 
-  filter.value = villages.includes(previous) || previous === '__ALL__'
-    ? previous : '__ALL__';
+  const matchedVillage = villages.find(
+    village => normalizeFarmerMatchValue(village) === normalizeFarmerMatchValue(previous)
+  );
+  filter.value = previous === '__ALL__' ? '__ALL__' : (matchedVillage || '__ALL__');
 
   renderAreaStatistics();
 }

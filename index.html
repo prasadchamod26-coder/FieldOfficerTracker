@@ -317,6 +317,9 @@ button.danger{background:#b91c1c}
 <label>කෘත්‍රිම සිංචන දිනය</label>
 <input id="aiDate" type="date">
 
+<label>කෘතීම සිංචන වවුචර් අංකය</label>
+<input id="aiVoucherNo" maxlength="100" autocomplete="off">
+
 <label>වීර්ය මාත්‍රා අංකය / Semen Straw No.</label>
 <input id="aiStrawNo" maxlength="100">
 
@@ -681,7 +684,8 @@ function save(){
  }catch(e){alert('Storage full. Please export a backup.');}
  render();
 }
-function farmerKey(v){return v.name.trim().toLocaleLowerCase();}
+function normalizeVisitMatchValue(value){return String(value||'').normalize('NFC').trim().toLocaleLowerCase().replace(/\s+/g,' ');}
+function farmerKey(v){return normalizeVisitMatchValue(v.name);}
 function uniqueFarmers(list){return new Set(list.map(farmerKey)).size;}
 function render(){
  const ym=$('reportMonth').value;
@@ -697,8 +701,8 @@ function render(){
    if(v.status==='registered')farmerStatus.set(k,'registered');
  });
  $('newfarmers').textContent=[...farmerStatus.values()].filter(s=>s==='new').length;
- const q=$('search').value.trim().toLocaleLowerCase();
- const filtered=visits.filter(v=>(v.name+' '+v.reg+' '+(v.phone||'')+' '+v.village+' '+v.activity).toLocaleLowerCase().includes(q)).slice().reverse();
+ const q=normalizeVisitMatchValue($('search').value);
+ const filtered=visits.filter(v=>normalizeVisitMatchValue(v.name+' '+v.reg+' '+(v.phone||'')+' '+v.village+' '+v.activity).includes(q)).slice().reverse();
  $('history').innerHTML=filtered.length?filtered.map(v=>`
  <div class="visit">
  <b>${esc(v.name)}</b> <span class="tag">${v.status==='registered'?'Registered':'NEW FARMER'}</span>
@@ -782,15 +786,15 @@ const visitFarmerSearchResults = document.getElementById('visitFarmerSearchResul
 
 if (visitFarmerSearchInput && visitFarmerSearchResults) {
   visitFarmerSearchInput.addEventListener('input', () => {
-    const query = visitFarmerSearchInput.value.trim().toLowerCase();
+    const query = normalizeVisitMatchValue(visitFarmerSearchInput.value);
     visitFarmerSearchResults.innerHTML = '';
 
     if (!query) return;
 
     const matches = farmers.filter(f => {
-      const name = String(f.name || '').toLowerCase();
-      const reg = String(f.reg || '').toLowerCase();
-      const phone = String(f.phone || '').toLowerCase();
+      const name = normalizeVisitMatchValue(f.name);
+      const reg = normalizeVisitMatchValue(f.reg);
+      const phone = normalizeVisitMatchValue(f.phone);
 
       return name.includes(query) ||
              reg.includes(query) ||
@@ -836,7 +840,10 @@ $('visitForm').addEventListener('submit',e=>{
  const phone=$('phone').value.trim();
  const farmerId=$('visitFarmerSelect').value||'';
  if(status==='registered'&&!reg&&!confirm('Registration number is empty. Save as registered anyway?'))return;
- visits.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),farmerId,name,reg,phone,status,date:$('date').value,village:$('village').value.trim(),activity:$('activity').value,notes:$('notes').value.trim(),latitude:$('latitude').value,longitude:$('longitude').value,gpsAccuracy:$('gpsAccuracy').value,gpsTimestamp:$('gpsTimestamp').value});
+ const savedVisit={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),farmerId,name,reg,phone,status,date:$('date').value,village:$('village').value.trim(),activity:$('activity').value,notes:$('notes').value.trim(),latitude:$('latitude').value,longitude:$('longitude').value,gpsAccuracy:$('gpsAccuracy').value,gpsTimestamp:$('gpsTimestamp').value};
+ visits.push(savedVisit);
+ if(typeof syncFarmerRegistrationFromVisit==='function') syncFarmerRegistrationFromVisit(savedVisit);
+ if(typeof syncFarmerLocationFromVisit==='function') syncFarmerLocationFromVisit(savedVisit);
  save();
  $('visitForm').reset();
  $('visitFarmerSearchInput').value='';
