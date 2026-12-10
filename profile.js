@@ -1551,6 +1551,7 @@ function renderAiRecords(farmerId){
         <p><b>සත්ව අංකය:</b> ${aiSafeText(r.animalTag||'-')}</p>
         <p><b>සිංචන දිනය:</b> ${aiSafeText(r.inseminationDate||'-')}</p>
         <p><b>වීර්ය මාත්‍රා අංකය:</b> ${aiSafeText(r.semenStrawNo||'-')}</p>
+        <p><b>කෘතීම සිංචන වවුචර් අංකය:</b> ${aiSafeText(r.voucherNo||'-')}</p>
         <p><b>නිලධාරියා:</b> ${aiSafeText(r.officer||'-')}</p>
         <p><b>ගැබ් පරීක්ෂණ දිනය:</b> ${aiSafeText(r.pregnancyCheckDate||'-')}</p>
         <p><b>ප්‍රතිඵලය:</b> ${resultNames[r.result]||aiSafeText(r.result)}</p>
