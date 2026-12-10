@@ -557,6 +557,7 @@ function createAiFarmVisit(record) {
   const visit = {
     id: 'ai_visit_' + record.id,
     aiRecordId: record.id,
+    voucherNo: record.voucherNo ? String(record.voucherNo).trim() : '',
     farmerId: record.farmerId || '',
     name,
     reg,
