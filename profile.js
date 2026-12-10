@@ -318,8 +318,100 @@ function isLivestockUpdateDue(farmer) {
   return new Date() >= next;
 }
 
+// Farm Visit GPS Location එක Farmer Profile එකට ගැළපීමෙන් එකතු කිරීම
+function normalizeFarmerMatchValue(value) {
+  return String(value || '').trim().toLocaleLowerCase().replace(/\\s+/g, ' ');
+}
+
+function isVisitForFarmer(visit, farmer) {
+  if (!visit || !farmer) return false;
+
+  if (visit.farmerId && farmer.id &&
+      String(visit.farmerId) === String(farmer.id)) return true;
+
+  const visitName = normalizeFarmerMatchValue(visit.name);
+  const farmerName = normalizeFarmerMatchValue(farmer.name);
+  if (!visitName || !farmerName || visitName !== farmerName) return false;
+
+  const visitReg = normalizeFarmerMatchValue(visit.reg);
+  const farmerReg = normalizeFarmerMatchValue(farmer.reg);
+  if (visitReg && farmerReg && visitReg !== farmerReg) return false;
+
+  const visitPhone = normalizeFarmerMatchValue(visit.phone);
+  const farmerPhone = normalizeFarmerMatchValue(farmer.phone);
+  if ((!visitReg || !farmerReg) && visitPhone && farmerPhone &&
+      visitPhone !== farmerPhone) return false;
+
+  return true;
+}
+
+function getLatestFarmerVisitLocation(farmer) {
+  if (!farmer || !Array.isArray(visits)) return null;
+  const matches = visits.filter(visit =>
+    isVisitForFarmer(visit, farmer) &&
+    visit.latitude !== '' && visit.latitude !== null &&
+    visit.longitude !== '' && visit.longitude !== null &&
+    Number.isFinite(Number(visit.latitude)) &&
+    Number.isFinite(Number(visit.longitude))
+  );
+
+  matches.sort((a, b) => {
+    const aTime = new Date(a.gpsTimestamp || a.date || 0).getTime() || 0;
+    const bTime = new Date(b.gpsTimestamp || b.date || 0).getTime() || 0;
+    return bTime - aTime;
+  });
+
+  return matches[0] || null;
+}
+
+function syncFarmerLocationFromVisit(visit) {
+  if (!visit || !Array.isArray(farmers)) return false;
+
+  let farmer = visit.farmerId
+    ? farmers.find(f => String(f.id) === String(visit.farmerId))
+    : null;
+
+  if (!farmer) {
+    farmer = farmers.find(f => isVisitForFarmer(visit, f));
+  }
+
+  if (!farmer ||
+      visit.latitude === '' || visit.latitude === null ||
+      visit.longitude === '' || visit.longitude === null ||
+      !Number.isFinite(Number(visit.latitude)) ||
+      !Number.isFinite(Number(visit.longitude))) return false;
+
+  const visitTime = new Date(visit.gpsTimestamp || visit.date || Date.now()).getTime();
+  const savedTime = farmer.locationUpdatedAt
+    ? new Date(farmer.locationUpdatedAt).getTime()
+    : 0;
+
+  if (farmer.latitude && farmer.longitude &&
+      (!Number.isFinite(visitTime) || visitTime < savedTime)) return false;
+
+  const latitude = String(visit.latitude);
+  const longitude = String(visit.longitude);
+  if (String(farmer.latitude || '') === latitude &&
+      String(farmer.longitude || '') === longitude) return false;
+
+  farmer.latitude = latitude;
+  farmer.longitude = longitude;
+  farmer.gpsAccuracy = visit.gpsAccuracy || '';
+  farmer.locationUpdatedAt = visit.gpsTimestamp || new Date().toISOString();
+  farmer.locationSourceVisitId = visit.id || '';
+  farmer.updatedAt = new Date().toISOString();
+
+  saveFarmers();
+  return true;
+}
+
 // Farmer Profile එකක් Save කිරීම
 function addFarmerProfile(data) {
+  const previousVisitLocation = getLatestFarmerVisitLocation({
+    name: data.name,
+    reg: data.reg,
+    phone: data.phone
+  });
   const farmer = {
     id: createFarmerId(),
     name: data.name || '',
@@ -327,8 +419,11 @@ function addFarmerProfile(data) {
     phone: data.phone || '',
     status: data.status || 'new',
     village: data.village || '',
-    latitude: data.latitude || '',
-    longitude: data.longitude || '',
+    latitude: data.latitude || previousVisitLocation?.latitude || '',
+    longitude: data.longitude || previousVisitLocation?.longitude || '',
+    gpsAccuracy: data.gpsAccuracy || previousVisitLocation?.gpsAccuracy || '',
+    locationUpdatedAt: data.locationUpdatedAt || previousVisitLocation?.gpsTimestamp || '',
+    locationSourceVisitId: previousVisitLocation?.id || '',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     livestock: data.livestock || {},
