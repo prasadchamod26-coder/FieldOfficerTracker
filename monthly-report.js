@@ -219,8 +219,10 @@
     const sectionSelect = $('mrMetricSection');
     const metricSelect = $('mrMetric');
     if (!sectionSelect || !metricSelect) return;
+    // Only show sections that contain manually enterable metrics.
+    // AI sections are automatic and must not appear as empty choices here.
     const sections = Array.from(new Set(METRICS
-      .filter(m => m.mode !== 'auto' && m.group === groupId)
+      .filter(m => m.group === groupId && m.mode !== 'auto')
       .map(m => m.section)));
     sectionSelect.innerHTML = sections.map(section =>
       '<option value="' + esc(section) + '">' + esc(section) + '</option>'
