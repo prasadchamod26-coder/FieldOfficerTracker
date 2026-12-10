@@ -265,6 +265,23 @@ button.danger{background:#bd453c;color:#fff}
 }
 #appNavigation button:focus-visible{outline:3px solid #8fc5ff;outline-offset:2px}
 
+/* Registered farmer directory */
+.farmer-directory-trigger{position:relative;cursor:pointer;transition:transform .16s,box-shadow .16s}
+.farmer-directory-trigger:active{transform:scale(.98)}
+.farmer-directory-trigger:focus-visible{outline:3px solid #4b9ee8;outline-offset:3px}
+.farmer-directory-hint{display:block;margin-top:5px;font-size:10px;font-weight:700;color:#704719}
+.farmer-directory-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.farmer-directory-category{display:flex;align-items:center;gap:10px;min-height:86px;margin:0;padding:12px;text-align:left;background:linear-gradient(145deg,#fff,#f1f7ec);color:#214b36;border:1px solid #dce8d6;border-radius:17px;box-shadow:0 4px 12px #244a3510}
+.farmer-directory-category .fd-icon{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:13px;background:#e4efdc;font-size:23px}
+.farmer-directory-category .fd-name{display:block;font-size:13px;line-height:1.4}
+.farmer-directory-category .fd-count{display:block;margin-top:3px;font-size:12px;color:#647565}
+.farmer-directory-farmer{padding:13px 2px;border-bottom:1px solid #e5ebdf}
+.farmer-directory-farmer:last-child{border-bottom:0}
+.farmer-directory-farmer strong{display:block;color:#214b36;font-size:14px}
+.farmer-directory-farmer .fd-area{display:block;margin-top:4px;color:#647565;font-size:12px}
+.farmer-directory-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.farmer-directory-tags span{padding:3px 8px;border-radius:99px;background:#e9f2e3;color:#315b3c;font-size:10px}
+@media(max-width:360px){.farmer-directory-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -293,7 +310,7 @@ button.danger{background:#bd453c;color:#fff}
 <section class="home-stats" aria-label="දෛනික සාරාංශය">
   <div class="home-stat green"><span>🐄</span><div>අද පරීක්ෂණ<strong id="today">0</strong></div></div>
   <div class="home-stat blue"><span>📅</span><div>මේ මාසයේ<strong id="month">0</strong></div></div>
-  <div class="home-stat orange"><span>👨‍🌾</span><div>ගොවීන්<strong id="farmers">0</strong></div></div>
+  <div class="home-stat orange farmer-directory-trigger" id="farmersDirectoryCard" role="button" tabindex="0" aria-label="ලියාපදිංචි ගොවීන්ගේ ලැයිස්තුව බලන්න"><span>👨‍🌾</span><div>ගොවීන්<strong id="farmers">0</strong></div><small class="farmer-directory-hint">සත්ව වර්ග අනුව බලන්න ›</small></div>
   <div class="home-stat purple"><span>🌱</span><div>නව ගොවීන්<strong id="newfarmers">0</strong></div></div>
 </section>
 <div class="home-actions-title">✨ ඉක්මන් ක්‍රියාකාරකම්</div>
@@ -579,6 +596,27 @@ button.danger{background:#bd453c;color:#fff}
 <div id="aiRecordsList"></div>
 </div>
 </div>
+</div>
+
+<div id="farmerDirectoryScreen" style="display:none">
+  <div class="card">
+    <button type="button" id="farmerDirectoryBackBtn" class="secondary">← මුල් පිටුවට</button>
+    <h3>👨‍🌾 ලියාපදිංචි ගොවි ලේඛනය</h3>
+    <p class="small">Farmer Profiles තුළ ලියාපදිංචි කර ඇති ගොවීන් පමණක් මෙහි පෙන්වයි.</p>
+    <div class="stat"><strong id="farmerDirectoryTotal">0</strong>මුළු ලියාපදිංචි ගොවීන්</div>
+    <label for="farmerDirectorySearch">🔍 ගොවියෙකු සොයන්න</label>
+    <input id="farmerDirectorySearch" type="search" placeholder="නම / ගම / ලියාපදිංචි අංකය" autocomplete="off">
+  </div>
+  <div id="farmerDirectoryCategories"></div>
+  <div id="farmerDirectorySearchResults" style="display:none"></div>
+  <div id="farmerDirectoryResults" style="display:none">
+    <div class="card">
+      <button type="button" id="farmerDirectoryCategoryBack" class="secondary">← සත්ව වර්ග වෙත</button>
+      <h3 id="farmerDirectorySelectedTitle">ගොවීන්</h3>
+      <p class="small" id="farmerDirectorySelectedCount"></p>
+      <div id="farmerDirectoryFarmerList"></div>
+    </div>
+  </div>
 </div>
 
 <div id="aiDashboardScreen" style="display:none">
@@ -946,7 +984,7 @@ function render(){
  const currentMonth=now.slice(0,7);
  $('today').textContent=visits.filter(v=>v.date===now).length;
  $('month').textContent=visits.filter(v=>v.date.startsWith(currentMonth)).length;
- $('farmers').textContent=uniqueFarmers(visits);
+ $('farmers').textContent=typeof window.getRegisteredFarmerCount==='function'?window.getRegisteredFarmerCount():uniqueFarmers(visits);
  const farmerStatus=new Map();
  visits.forEach(v=>{
    const k=farmerKey(v);
@@ -1304,7 +1342,8 @@ window.handleAndroidBack = function () {
     'areaDashboardScreen',
     'aiDashboardScreen',
     'userProfileScreen',
-    'monthlyReportScreen'
+    'monthlyReportScreen',
+    'farmerDirectoryScreen'
   ];
   const isVisible = id => {
     const el = document.getElementById(id);

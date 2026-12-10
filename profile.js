@@ -886,6 +886,8 @@ function refreshFarmerSelect(){
   if (typeof refreshAreaStatisticsDashboard === 'function') {
     refreshAreaStatisticsDashboard();
   }
+  const farmerCount=document.getElementById('farmers');
+  if(farmerCount) farmerCount.textContent=String(farmers.length);
 
   const select=document.getElementById('farmerSelect');
   if(!select)return;
@@ -2832,6 +2834,101 @@ function renderAreaStatistics() {
   `;
 }
 
+// REGISTERED FARMER DIRECTORY
+const farmerDirectorySpecies = [
+  {id:'cattle',name:'ගවයන්',icon:'🐄'},
+  {id:'buffalo',name:'මී ගවයන්',icon:'🐃'},
+  {id:'goats',name:'එළුවන්',icon:'🐐'},
+  {id:'chickens',name:'කුකුළන්',icon:'🐓'},
+  {id:'quail',name:'වටුවන්',icon:'🐦'},
+  {id:'pigs',name:'ඌරන්',icon:'🐖'},
+  {id:'other',name:'වෙනත් සතුන්',icon:'🐾'}
+];
+let activeFarmerDirectorySpecies = null;
+
+function normalizeFarmerDirectoryText(value){
+  return String(value||'').normalize('NFC').trim().toLocaleLowerCase().replace(/\s+/g,' ');
+}
+function escapeFarmerDirectoryHtml(value){
+  return String(value===undefined||value===null?'':value).replace(/[&<>"']/g,character=>({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  })[character]);
+}
+function getFarmerDirectoryTypes(farmer){
+  const livestock=farmer.livestock||{};
+  return farmerDirectorySpecies.filter(species=>farmerHasSpecies(livestock,species.id));
+}
+function renderFarmerDirectory(){
+  const total=document.getElementById('farmerDirectoryTotal');
+  const categories=document.getElementById('farmerDirectoryCategories');
+  const results=document.getElementById('farmerDirectoryResults');
+  const searchResults=document.getElementById('farmerDirectorySearchResults');
+  const list=document.getElementById('farmerDirectoryFarmerList');
+  const search=document.getElementById('farmerDirectorySearch');
+  if(!total||!categories||!results||!searchResults||!list||!search)return;
+
+  total.textContent=String(farmers.length);
+  const query=normalizeFarmerDirectoryText(search.value);
+
+  if(activeFarmerDirectorySpecies){
+    const species=farmerDirectorySpecies.find(item=>item.id===activeFarmerDirectorySpecies);
+    const matching=farmers.filter(farmer=>
+      farmerHasSpecies(farmer.livestock||{},activeFarmerDirectorySpecies) &&
+      (!query||normalizeFarmerDirectoryText([farmer.name,farmer.village,farmer.reg,farmer.phone].join(' ')).includes(query))
+    );
+    categories.style.display='none';
+    searchResults.style.display='none';
+    results.style.display='block';
+    document.getElementById('farmerDirectorySelectedTitle').textContent=(species?.icon||'🐾')+' '+(species?.name||'ගොවීන්');
+    document.getElementById('farmerDirectorySelectedCount').textContent='ගොවීන් ගණන: '+matching.length;
+    list.innerHTML=matching.length?matching.map(farmer=>`
+      <div class="farmer-directory-farmer">
+        <strong>${escapeFarmerDirectoryHtml(farmer.name||'නම සඳහන් නැත')}</strong>
+        <span class="fd-area">📍 ${escapeFarmerDirectoryHtml(farmer.village||'ප්‍රදේශය සඳහන් කර නැත')}</span>
+      </div>
+    `).join(''):'<div class="empty">මෙම සත්ව වර්ගයට අදාළ ගොවීන් හමු නොවීය.</div>';
+    return;
+  }
+
+  results.style.display='none';
+  if(query){
+    const matching=farmers.filter(farmer=>
+      normalizeFarmerDirectoryText([farmer.name,farmer.village,farmer.reg,farmer.phone].join(' ')).includes(query)
+    );
+    categories.style.display='none';
+    searchResults.style.display='block';
+    searchResults.innerHTML=`<div class="card"><h3>🔎 සෙවුම් ප්‍රතිඵල</h3><p class="small">හමු වූ ගොවීන්: ${matching.length}</p>${
+      matching.length?matching.map(farmer=>{
+        const types=getFarmerDirectoryTypes(farmer);
+        return `<div class="farmer-directory-farmer">
+          <strong>${escapeFarmerDirectoryHtml(farmer.name||'නම සඳහන් නැත')}</strong>
+          <span class="fd-area">📍 ${escapeFarmerDirectoryHtml(farmer.village||'ප්‍රදේශය සඳහන් කර නැත')}</span>
+          <div class="farmer-directory-tags">${types.map(type=>`<span>${type.icon} ${escapeFarmerDirectoryHtml(type.name)}</span>`).join('')}</div>
+        </div>`;
+      }).join(''):'<div class="empty">ගැළපෙන ගොවීන් හමු නොවීය.</div>'
+    }</div>`;
+    return;
+  }
+
+  searchResults.style.display='none';
+  categories.style.display='grid';
+  categories.className='farmer-directory-grid';
+  categories.innerHTML=farmerDirectorySpecies.map(species=>{
+    const count=farmers.filter(farmer=>farmerHasSpecies(farmer.livestock||{},species.id)).length;
+    return `<button type="button" class="farmer-directory-category" data-farmer-species="${species.id}">
+      <span class="fd-icon">${species.icon}</span>
+      <span><b class="fd-name">${escapeFarmerDirectoryHtml(species.name)}</b><span class="fd-count">ගොවීන් ${count} දෙනෙක්</span></span>
+    </button>`;
+  }).join('');
+  categories.querySelectorAll('[data-farmer-species]').forEach(button=>{
+    button.addEventListener('click',()=>{
+      activeFarmerDirectorySpecies=button.getAttribute('data-farmer-species');
+      renderFarmerDirectory();
+    });
+  });
+}
+window.getRegisteredFarmerCount=()=>farmers.length;
+
 function initializeAreaStatisticsDashboard() {
   const filter = document.getElementById('areaVillageFilter');
   const mainButton = document.getElementById('mainScreenBtn');
@@ -2839,23 +2936,49 @@ function initializeAreaStatisticsDashboard() {
   const dashboardButton = document.getElementById('areaDashboardBtn');
   const aiButton = document.getElementById('aiDashboardBtn');
   const profileButton = document.getElementById('userProfileBtn');
+  const farmersCard = document.getElementById('farmersDirectoryCard');
+  const farmerDirectoryBackButton = document.getElementById('farmerDirectoryBackBtn');
+  const farmerDirectoryCategoryBack = document.getElementById('farmerDirectoryCategoryBack');
+  const farmerDirectorySearch = document.getElementById('farmerDirectorySearch');
 
   const mainScreen = document.getElementById('mainAppScreen');
+  const farmerDirectoryScreen = document.getElementById('farmerDirectoryScreen');
   const visitsScreen = document.getElementById('farmerVisitsScreen');
   const dashboardScreen = document.getElementById('areaDashboardScreen');
   const aiScreen = document.getElementById('aiDashboardScreen');
   const profileScreen = document.getElementById('userProfileScreen');
 
   if (!filter || !mainButton || !visitsButton ||
-      !dashboardButton || !aiButton || !profileButton ||
-      !mainScreen || !visitsScreen ||
+      !dashboardButton || !aiButton || !profileButton || !farmersCard ||
+      !farmerDirectoryBackButton || !farmerDirectoryCategoryBack || !farmerDirectorySearch ||
+      !mainScreen || !visitsScreen || !farmerDirectoryScreen ||
       !dashboardScreen || !aiScreen || !profileScreen) return;
 
   filter.addEventListener('change', renderAreaStatistics);
+  farmersCard.addEventListener('click',()=>{
+    activeFarmerDirectorySpecies=null;
+    farmerDirectorySearch.value='';
+    hideAllScreens();
+    farmerDirectoryScreen.style.display='block';
+    renderFarmerDirectory();
+  });
+  farmersCard.addEventListener('keydown',event=>{
+    if(event.key==='Enter'||event.key===' '){
+      event.preventDefault();
+      farmersCard.click();
+    }
+  });
+  farmerDirectoryBackButton.addEventListener('click',()=>mainButton.click());
+  farmerDirectoryCategoryBack.addEventListener('click',()=>{
+    activeFarmerDirectorySpecies=null;
+    renderFarmerDirectory();
+  });
+  farmerDirectorySearch.addEventListener('input',renderFarmerDirectory);
 
   function hideAllScreens() {
     mainScreen.style.display = 'none';
     visitsScreen.style.display = 'none';
+    farmerDirectoryScreen.style.display = 'none';
     dashboardScreen.style.display = 'none';
     aiScreen.style.display = 'none';
     profileScreen.style.display = 'none';
