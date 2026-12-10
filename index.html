@@ -126,58 +126,68 @@ button.danger{background:#bd453c;color:#fff}
 #appNavigation button:first-child,#appNavigation button:focus{background:#65b900;color:white;box-shadow:0 3px 10px #0002}
 #appNavigation .nav-hidden{display:none}
 
-/* Clear, high-contrast bottom navigation */
+/* Colourful, readable bottom navigation */
 #appNavigation{
   grid-template-columns:repeat(4,minmax(0,1fr));
   gap:7px;
-  padding:9px 10px calc(9px + env(safe-area-inset-bottom));
-  background:linear-gradient(135deg,#ffffff 0%,#f0f8e9 100%);
-  border:1px solid #d5e8ca;
+  padding:10px 9px calc(10px + env(safe-area-inset-bottom));
+  background:linear-gradient(135deg,#fffdf5 0%,#edf7ff 48%,#f5efff 100%);
+  border:1px solid #dce6ef;
   border-bottom:0;
-  border-radius:22px 22px 0 0;
-  box-shadow:0 -8px 28px #174b2928;
+  border-radius:24px 24px 0 0;
+  box-shadow:0 -9px 30px #233b5328;
 }
 #appNavigation button{
-  min-height:62px;
-  gap:4px;
-  padding:6px 3px;
+  position:relative;
+  min-height:68px;
+  gap:5px;
+  padding:7px 3px;
   border:1px solid transparent;
-  border-radius:16px;
-  background:transparent;
-  color:#315b3c;
+  border-radius:17px;
+  background:#edf7e9;
+  color:#21452e;
   font-size:11px;
-  font-weight:750;
-  line-height:1.25;
+  font-weight:800;
+  line-height:1.22;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  text-align:center;
+  box-shadow:inset 0 1px 0 #ffffffb8,0 3px 8px #203b2410;
   transition:background .18s ease,color .18s ease,transform .18s ease,box-shadow .18s ease;
 }
+#appNavigation button:nth-child(2){background:#e8f3ff;color:#174b78}
+#appNavigation button:nth-child(3){background:#f1eaff;color:#53347c}
+#appNavigation button:nth-child(4){background:#fff1dc;color:#784719}
 #appNavigation button .nav-icon{
   display:grid;
   place-items:center;
-  width:30px;
-  height:29px;
-  border-radius:10px;
+  width:32px;
+  height:31px;
+  border-radius:11px;
+  background:#d8edce;
   font-size:21px;
   line-height:1;
 }
+#appNavigation button:nth-child(2) .nav-icon{background:#d3e8ff}
+#appNavigation button:nth-child(3) .nav-icon{background:#e4d8ff}
+#appNavigation button:nth-child(4) .nav-icon{background:#ffe2b9}
 #appNavigation button.is-active{
-  color:#fff;
-  background:linear-gradient(145deg,#159b39,#087128);
-  border-color:#0b7d2b;
-  box-shadow:0 5px 13px #08712835;
-  transform:translateY(-3px);
+  color:#123c22;
+  background:linear-gradient(145deg,#d8f6c9,#aee68d);
+  border-color:#71c34e;
+  box-shadow:0 5px 14px #4a9c3530,inset 0 1px 0 #ffffffd9;
+  transform:translateY(-4px);
 }
-#appNavigation button.is-active .nav-icon{
-  background:#ffffff24;
-}
-#appNavigation button:focus-visible{
-  outline:3px solid #f0b429;
-  outline-offset:2px;
-}
+#appNavigation button:nth-child(2).is-active{background:linear-gradient(145deg,#d9edff,#a9d4ff);border-color:#69afea;color:#17436b}
+#appNavigation button:nth-child(3).is-active{background:linear-gradient(145deg,#eee2ff,#d2b8ff);border-color:#aa83e6;color:#4b2b75}
+#appNavigation button:nth-child(4).is-active{background:linear-gradient(145deg,#fff0d5,#ffd18d);border-color:#e8ae53;color:#704313}
+#appNavigation button.is-active .nav-icon{background:#ffffffb8;box-shadow:0 2px 6px #233b5318}
+#appNavigation button:focus-visible{outline:3px solid #f0b429;outline-offset:2px}
 #appNavigation button:active{transform:scale(.96)}
 @media(max-width:380px){
   #appNavigation{gap:4px;padding-left:6px;padding-right:6px}
-  #appNavigation button{min-height:59px;font-size:10px}
-  #appNavigation button .nav-icon{width:27px;height:26px;font-size:20px}
+  #appNavigation button{min-height:70px;padding:6px 2px;font-size:9.5px}
+  #appNavigation button .nav-icon{width:28px;height:28px;font-size:19px}
 }
 .home-hero{min-height:166px;margin:-31px 0 15px;padding:21px 18px;border:1px solid #ffffffb5;border-radius:23px;position:relative;overflow:hidden;background:linear-gradient(125deg,#07552a 0%,#13813a 60%,#7acb3e 100%);box-shadow:0 10px 24px #145b2b30}
 .home-hero:after{content:"🐄";position:absolute;right:13px;bottom:5px;font-size:68px;opacity:.8;filter:drop-shadow(0 4px 4px #153b1d66)}
@@ -230,8 +240,8 @@ button.danger{background:#bd453c;color:#fff}
 
 <div class="row" id="appNavigation" aria-label="ප්‍රධාන මෙනුව">
   <button type="button" id="mainScreenBtn" class="is-active" aria-label="Home" aria-current="page"><span class="nav-icon">🏠</span><span>මුල් පිටුව</span></button>
-  <button type="button" id="farmerVisitsBtn" class="secondary" aria-label="Data"><span class="nav-icon">📝</span><span>දත්ත</span></button>
-  <button type="button" id="monthlyReportBtn" class="secondary" aria-label="Reports"><span class="nav-icon">📊</span><span>වාර්තා</span></button>
+  <button type="button" id="farmerVisitsBtn" class="secondary" aria-label="Farm Visit"><span class="nav-icon">📝</span><span>Farm Visit</span></button>
+  <button type="button" id="monthlyReportBtn" class="secondary" aria-label="Monthly Progress Report Dashboard"><span class="nav-icon">📊</span><span>Monthly Progress Report Dashboard</span></button>
   <button type="button" id="userProfileBtn" class="secondary" aria-label="Profile"><span class="nav-icon">👤</span><span>Profile</span></button>
   <button type="button" id="areaDashboardBtn" class="secondary nav-hidden" aria-label="Area Statistics">📊<span>Area</span></button>
   <button type="button" id="aiDashboardBtn" class="secondary nav-hidden" aria-label="AI Statistics">🐄<span>AI</span></button>
