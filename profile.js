@@ -2480,6 +2480,19 @@ function mergeDuplicateFarmerProfiles() {
   });
 
   if (changed) farmers = mergedFarmers;
+
+  // Link older visits that have no farmerId, without changing their saved details.
+  if (Array.isArray(visits)) {
+    visits.forEach(visit => {
+      if (visit.farmerId) return;
+      const match = farmers.find(farmer => isVisitForFarmer(visit, farmer));
+      if (match) {
+        visit.farmerId = match.id;
+        changed = true;
+      }
+    });
+  }
+
   return changed;
 }
 
