@@ -319,6 +319,17 @@ async function syncCloud() {
       'fieldOfficerTracker_inseminations_v1'
     );
 
+    if (typeof window.getMonthlyReportCloudRecords === 'function') {
+      const monthlyRecords = await syncProfileCollection(
+        'monthlyReport',
+        window.getMonthlyReportCloudRecords(),
+        'fieldOfficerTracker_monthlyReport_v1'
+      );
+      if (typeof window.setMonthlyReportCloudRecords === 'function') {
+        window.setMonthlyReportCloudRecords(monthlyRecords);
+      }
+    }
+
     cloudSyncSucceeded = true;
     document.getElementById('saveStatus').textContent =
       pendingDeletes.length
@@ -364,6 +375,7 @@ async function activateAccountStorage(namespace) {
 
   // Activate the new namespace.
   window.setAppStorageNamespace(next);
+  if (typeof window.loadMonthlyReportLocalData === 'function') window.loadMonthlyReportLocalData();
 
   function readArray(key) {
     try {
