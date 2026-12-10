@@ -1214,6 +1214,28 @@ document.getElementById('saveFarmerBtn').addEventListener('click',()=>{
     return;
   }
 
+  if (!editingLivestockFarmerId) {
+    const reg = normalizeFarmerMatchValue(document.getElementById('profileReg').value);
+    const phone = normalizeFarmerMatchValue(document.getElementById('profilePhone').value);
+    const duplicate = farmers.find(existing => {
+      if (normalizeFarmerMatchValue(existing.name) !== normalizeFarmerMatchValue(name)) {
+        return false;
+      }
+      const existingReg = normalizeFarmerMatchValue(existing.reg);
+      const existingPhone = normalizeFarmerMatchValue(existing.phone);
+      return (!reg || !existingReg || reg === existingReg) &&
+        (!phone || !existingPhone || phone === existingPhone);
+    });
+
+    if (duplicate) {
+      alert('මෙම නමට ගැළපෙන ගොවි පැතිකඩක් දැනටමත් තිබෙනවා. නැවත Register නොකර එම පැතිකඩ තෝරන්න.');
+      document.getElementById('farmerSelect').value = String(duplicate.id);
+      showFarmerDetails(duplicate);
+      document.getElementById('farmerProfileForm').style.display = 'none';
+      return;
+    }
+  }
+
   let farmer;
 
   if(editingLivestockFarmerId){
