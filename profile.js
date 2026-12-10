@@ -49,16 +49,14 @@ function getAllVillages() {
     .map(f => String(f.village || '').trim())
     .filter(Boolean);
 
-  return [...new Set([
-    ...villages.map(v => String(v || '').trim()).filter(Boolean),
+  return uniqueCaseInsensitive([
+    ...villages,
     ...farmerVillages
-  ])].sort((a, b) => a.localeCompare(b, 'si'));
+  ]).sort((a, b) => a.localeCompare(b, 'si'));
 }
 
 function saveVillages() {
-  villages = [...new Set(
-    villages.map(v => String(v || '').trim()).filter(Boolean)
-  )];
+  villages = uniqueCaseInsensitive(villages);
 
   localStorage.setItem(VILLAGE_KEY, JSON.stringify(villages));
 }
@@ -86,9 +84,10 @@ function refreshVillageDropdown(selectedValue = null) {
     select.appendChild(option);
   });
 
-  if (allVillages.includes(currentValue)) {
-    select.value = currentValue;
-  }
+  const matchedVillage = allVillages.find(
+    village => normalizeFarmerMatchValue(village) === normalizeFarmerMatchValue(currentValue)
+  );
+  if (matchedVillage) select.value = matchedVillage;
 }
 
 function addVillage(villageName) {
@@ -100,7 +99,7 @@ function addVillage(villageName) {
   }
 
   const exists = getAllVillages().some(
-    v => v.toLocaleLowerCase() === name.toLocaleLowerCase()
+    v => normalizeFarmerMatchValue(v) === normalizeFarmerMatchValue(name)
   );
 
   if (!exists) {
@@ -139,16 +138,14 @@ function initializeVillageManagement() {
 // ======================================
 
 function getAllVisitVillages() {
-  return [...new Set([
+  return uniqueCaseInsensitive([
     ...getAllVillages(),
-    ...visitVillages.map(v => String(v || '').trim()).filter(Boolean)
-  ])].sort((a, b) => a.localeCompare(b, 'si'));
+    ...visitVillages
+  ]).sort((a, b) => a.localeCompare(b, 'si'));
 }
 
 function saveVisitVillages() {
-  visitVillages = [...new Set(
-    visitVillages.map(v => String(v || '').trim()).filter(Boolean)
-  )];
+  visitVillages = uniqueCaseInsensitive(visitVillages);
 
   localStorage.setItem(VISIT_VILLAGE_KEY, JSON.stringify(visitVillages));
 }
@@ -190,7 +187,7 @@ function addVisitVillage(villageName) {
   }
 
   const exists = getAllVisitVillages().some(
-    v => v.toLocaleLowerCase() === name.toLocaleLowerCase()
+    v => normalizeFarmerMatchValue(v) === normalizeFarmerMatchValue(name)
   );
 
   if (!exists) {
@@ -320,7 +317,17 @@ function isLivestockUpdateDue(farmer) {
 
 // Farm Visit GPS Location එක Farmer Profile එකට ගැළපීමෙන් එකතු කිරීම
 function normalizeFarmerMatchValue(value) {
-  return String(value || '').trim().toLocaleLowerCase().replace(/\s+/g, ' ');
+  return String(value || '').normalize('NFC').trim().toLocaleLowerCase().replace(/\s+/g, ' ');
+}
+
+function uniqueCaseInsensitive(values) {
+  const unique = new Map();
+  values.forEach(value => {
+    const original = String(value || '').trim();
+    const key = normalizeFarmerMatchValue(original);
+    if (key && !unique.has(key)) unique.set(key, original);
+  });
+  return [...unique.values()];
 }
 
 function isVisitForFarmer(visit, farmer) {
@@ -1265,15 +1272,15 @@ const farmerSearchResults = document.getElementById('farmerSearchResults');
 
 if (farmerSearchInput && farmerSearchResults) {
   farmerSearchInput.addEventListener('input', () => {
-    const query = farmerSearchInput.value.trim().toLowerCase();
+    const query = normalizeFarmerMatchValue(farmerSearchInput.value);
     farmerSearchResults.innerHTML = '';
 
     if (!query) return;
 
     const matches = farmers.filter(f => {
-      const name = String(f.name || '').toLowerCase();
-      const reg = String(f.reg || '').toLowerCase();
-      const phone = String(f.phone || '').toLowerCase();
+      const name = normalizeFarmerMatchValue(f.name);
+      const reg = normalizeFarmerMatchValue(f.reg);
+      const phone = normalizeFarmerMatchValue(f.phone);
 
       return name.includes(query) ||
              reg.includes(query) ||
@@ -1712,15 +1719,15 @@ const aiFarmerSearchResults = document.getElementById('aiFarmerSearchResults');
 
 if (aiFarmerSearchInput && aiFarmerSearchResults) {
   aiFarmerSearchInput.addEventListener('input', () => {
-    const query = aiFarmerSearchInput.value.trim().toLowerCase();
+    const query = normalizeFarmerMatchValue(aiFarmerSearchInput.value);
     aiFarmerSearchResults.innerHTML = '';
 
     if (!query) return;
 
     const matches = farmers.filter(f => {
-      const name = String(f.name || '').toLowerCase();
-      const reg = String(f.reg || '').toLowerCase();
-      const phone = String(f.phone || '').toLowerCase();
+      const name = normalizeFarmerMatchValue(f.name);
+      const reg = normalizeFarmerMatchValue(f.reg);
+      const phone = normalizeFarmerMatchValue(f.phone);
 
       return name.includes(query) ||
              reg.includes(query) ||
@@ -1877,13 +1884,13 @@ function renderExternalAiFarmerSearch(query = '') {
   if (!box) return;
 
   box.innerHTML = '';
-  const normalized = query.trim().toLowerCase();
+  const normalized = normalizeFarmerMatchValue(query);
 
   if (!normalized) return;
 
   const matches = getExternalAiFarmers().filter(f => {
     return [f.name, f.phone, f.village, f.reg]
-      .some(value => String(value || '').toLowerCase().includes(normalized));
+      .some(value => normalizeFarmerMatchValue(value).includes(normalized));
   });
 
   if (!matches.length) {
@@ -2053,7 +2060,7 @@ const historicalFarmerSearch =
 
 if (historicalFarmerSearch) {
   historicalFarmerSearch.addEventListener('input', () => {
-    const query = historicalFarmerSearch.value.trim().toLowerCase();
+    const query = normalizeFarmerMatchValue(historicalFarmerSearch.value);
     const box =
       document.getElementById('historicalAiFarmerSearchResults');
 
@@ -2063,7 +2070,7 @@ if (historicalFarmerSearch) {
     const matches = farmers.filter(f => {
       return [f.name, f.reg, f.phone]
         .some(value =>
-          String(value || '').toLowerCase().includes(query)
+          normalizeFarmerMatchValue(value).includes(query)
         );
     });
 
@@ -2097,7 +2104,7 @@ const historicalExternalSearch =
 
 if (historicalExternalSearch) {
   historicalExternalSearch.addEventListener('input', () => {
-    const query = historicalExternalSearch.value.trim().toLowerCase();
+    const query = normalizeFarmerMatchValue(historicalExternalSearch.value);
     const box =
       document.getElementById('historicalAiExternalFarmerSearchResults');
 
@@ -2107,7 +2114,7 @@ if (historicalExternalSearch) {
     const matches = getExternalAiFarmers().filter(f => {
       return [f.name, f.phone, f.village, f.reg]
         .some(value =>
-          String(value || '').toLowerCase().includes(query)
+          normalizeFarmerMatchValue(value).includes(query)
         );
     });
 
