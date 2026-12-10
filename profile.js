@@ -173,9 +173,10 @@ function refreshVisitVillageDropdown(selectedValue = null) {
     select.appendChild(option);
   });
 
-  if (allVillages.includes(currentValue)) {
-    select.value = currentValue;
-  }
+  const matchedVillage = allVillages.find(
+    village => normalizeFarmerMatchValue(village) === normalizeFarmerMatchValue(currentValue)
+  );
+  if (matchedVillage) select.value = matchedVillage;
 }
 
 function addVisitVillage(villageName) {
@@ -2358,7 +2359,7 @@ function getAreaStatsFarmers() {
   if (village === '__ALL__') return farmers;
 
   return farmers.filter(f =>
-    String(f.village || '').trim() === village
+    normalizeFarmerMatchValue(f.village) === normalizeFarmerMatchValue(village)
   );
 }
 
@@ -2367,9 +2368,9 @@ function refreshAreaStatisticsDashboard() {
   if (!filter) return;
 
   const previous = filter.value || '__ALL__';
-  const villages = [...new Set(
-    farmers.map(f => String(f.village || '').trim()).filter(Boolean)
-  )].sort((a, b) => a.localeCompare(b, 'si'));
+  const villages = uniqueCaseInsensitive(
+    farmers.map(f => f.village)
+  ).sort((a, b) => a.localeCompare(b, 'si'));
 
   filter.innerHTML = '';
 
@@ -2385,8 +2386,10 @@ function refreshAreaStatisticsDashboard() {
     filter.appendChild(option);
   });
 
-  filter.value = villages.includes(previous) || previous === '__ALL__'
-    ? previous : '__ALL__';
+  const matchedVillage = villages.find(
+    village => normalizeFarmerMatchValue(village) === normalizeFarmerMatchValue(previous)
+  );
+  filter.value = previous === '__ALL__' ? '__ALL__' : (matchedVillage || '__ALL__');
 
   renderAreaStatistics();
 }
