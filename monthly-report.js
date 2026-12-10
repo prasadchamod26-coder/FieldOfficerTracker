@@ -241,6 +241,11 @@
       ).join('');
       updateActivityMetricOptions();
     }
+    if ($('mrTargetGroup')) {
+      $('mrTargetGroup').innerHTML = GROUPS.map(group =>
+        '<option value="' + group.id + '">' + esc(group.title) + '</option>'
+      ).join('');
+    }
     updateTargetMetricOptions();
   }
 
