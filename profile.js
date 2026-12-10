@@ -326,8 +326,9 @@ function normalizeFarmerMatchValue(value) {
 function isVisitForFarmer(visit, farmer) {
   if (!visit || !farmer) return false;
 
-  if (visit.farmerId && farmer.id &&
-      String(visit.farmerId) === String(farmer.id)) return true;
+  if (visit.farmerId) {
+    return !!farmer.id && String(visit.farmerId) === String(farmer.id);
+  }
 
   const visitName = normalizeFarmerMatchValue(visit.name);
   const farmerName = normalizeFarmerMatchValue(farmer.name);
