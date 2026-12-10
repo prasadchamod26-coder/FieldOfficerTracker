@@ -1016,7 +1016,8 @@ $('autoRestoreBtn').onclick=()=>{
     savedAt:new Date().toISOString(),
     visits:current,
     farmers:JSON.parse(localStorage.getItem('fieldOfficerTracker_farmers_v1')||'[]'),
-    inseminations:JSON.parse(localStorage.getItem('fieldOfficerTracker_inseminations_v1')||'[]')
+    inseminations:JSON.parse(localStorage.getItem('fieldOfficerTracker_inseminations_v1')||'[]'),
+     monthlyReport:JSON.parse(localStorage.getItem('fieldOfficerTracker_monthlyReport_v1')||'[]')
    },...backups].slice(0,3);
    localStorage.setItem(AUTO_BACKUP_KEY,JSON.stringify(updated));
   }
