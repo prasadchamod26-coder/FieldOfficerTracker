@@ -64,6 +64,7 @@ jobs:
           cp cloud.js app/src/main/assets/cloud.js
           cp updater.js app/src/main/assets/updater.js
           cp profile.js app/src/main/assets/profile.js
+          cp monthly-report.js app/src/main/assets/monthly-report.js
 
           cat > gradle.properties <<'EOF'
           android.useAndroidX=true
