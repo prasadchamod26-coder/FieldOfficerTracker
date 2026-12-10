@@ -464,6 +464,7 @@ function addFarmerProfile(data) {
   const farmer = {
     id: createFarmerId(),
     name: data.name || '',
+    honorific: data.honorific || 'මහතා',
     reg: data.reg || '',
     phone: data.phone || '',
     status: data.status || 'new',
@@ -522,6 +523,7 @@ function updateFarmerProfile(farmerId, data, shouldSave = true) {
   if (!farmer) throw new Error('Farmer not found');
 
   farmer.name = (data.name !== undefined && data.name !== null ? data.name : farmer.name);
+  farmer.honorific = (data.honorific !== undefined && data.honorific !== null ? data.honorific : (farmer.honorific || 'මහතා'));
   farmer.reg = (data.reg !== undefined && data.reg !== null ? data.reg : farmer.reg);
   farmer.phone = (data.phone !== undefined && data.phone !== null ? data.phone : farmer.phone);
   farmer.status = (data.status !== undefined && data.status !== null ? data.status : farmer.status);
@@ -1114,6 +1116,7 @@ function showFarmerDetails(farmer){
       editingFarmerMode='profile';
 
       document.getElementById('profileName').value=farmer.name||'';
+      document.getElementById('profileHonorific').value=farmer.honorific||'මහතා';
       document.getElementById('profileReg').value=farmer.reg||'';
       document.getElementById('profilePhone').value=farmer.phone||'';
       refreshVillageDropdown(farmer.village||'');
@@ -1134,6 +1137,7 @@ function showFarmerDetails(farmer){
       const v=farmer.livestock||{};
 
       document.getElementById('profileName').value=farmer.name||'';
+      document.getElementById('profileHonorific').value=farmer.honorific||'මහතා';
       document.getElementById('profileReg').value=farmer.reg||'';
       document.getElementById('profilePhone').value=farmer.phone||'';
       refreshVillageDropdown(farmer.village||'');
@@ -1229,6 +1233,7 @@ document.getElementById('newFarmerBtn').addEventListener('click',()=>{
   });
 
   document.getElementById('profileStatus').value='registered';
+  document.getElementById('profileHonorific').value='මහතා';
 
   setSelectedLivestockTypes([]);
 
@@ -1292,6 +1297,7 @@ document.getElementById('saveFarmerBtn').addEventListener('click',()=>{
 
     updateFarmerProfile(farmerId,{
       name,
+      honorific:document.getElementById('profileHonorific').value,
       reg:document.getElementById('profileReg').value.trim(),
       phone:document.getElementById('profilePhone').value.trim(),
       status:document.getElementById('profileStatus').value,
@@ -1316,6 +1322,7 @@ document.getElementById('saveFarmerBtn').addEventListener('click',()=>{
   } else {
     farmer=addFarmerProfile({
       name,
+      honorific:document.getElementById('profileHonorific').value,
       reg:document.getElementById('profileReg').value.trim(),
       phone:document.getElementById('profilePhone').value.trim(),
       status:document.getElementById('profileStatus').value,
