@@ -47,6 +47,60 @@ button.danger{background:#b91c1c}
 .verify-email{text-align:center;font-weight:bold;color:#14532d;overflow-wrap:anywhere}
 \n
 .mr-table{width:100%;border-collapse:collapse;font-size:12px}.mr-table th,.mr-table td{border:1px solid #d8e1da;padding:7px;text-align:left;vertical-align:top}.mr-table th{background:#e8f2eb}.mr-table .mr-group th{background:#d8eadc;color:#14532d}.mr-table .mr-section td{background:#f3f7f3;font-weight:bold}.mr-entry{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #e5e7eb}.mr-entry button{width:auto;margin:0;padding:7px 10px}
+
+/* Nature Premium UI — visual layer only */
+:root{color-scheme:light;--forest:#123b2d;--forest-2:#1d6045;--leaf:#6f9d61;--sage:#dce8d4;--cream:#f7f5e9;--gold:#c5a45a;--ink:#20352a;--muted:#68786c}
+html{scroll-behavior:smooth;scroll-padding-top:18px}
+body{font-family:system-ui,-apple-system,"Noto Sans Sinhala",sans-serif;background:linear-gradient(180deg,#edf3e8 0%,#f8f7ef 45%,#f1f5ed 100%);color:var(--ink);padding-bottom:92px}
+header{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(125deg,#0d3328 0%,#1b5a40 58%,#71975d 100%);padding:27px 20px 32px;border-radius:0 0 28px 28px;box-shadow:0 10px 28px #153c2b30}
+header:before{content:"";position:absolute;z-index:-1;width:230px;height:230px;right:-55px;top:-95px;border-radius:50%;background:radial-gradient(circle,#ffffff24 0 32%,transparent 68%)}
+header:after{content:"🌿";position:absolute;right:14px;bottom:-24px;font-size:92px;opacity:.20;transform:rotate(-18deg);pointer-events:none}
+header h2{font-size:clamp(23px,6vw,30px);letter-spacing:-.5px;margin:0 0 7px;text-shadow:0 2px 12px #0002}
+header p{font-size:12px;letter-spacing:.25px;color:#e1eee3}
+main{max-width:680px;padding:16px 14px 28px}
+.card{background:linear-gradient(145deg,#fffef9 0%,#f7f7ed 100%);border:1px solid #e3e9dc;border-radius:21px;padding:18px;margin-bottom:15px;box-shadow:0 7px 22px #234a3010}
+h3{color:var(--forest);font-size:18px;line-height:1.45}
+h4{color:var(--forest-2)}
+label{font-size:13px;color:#345342;margin:15px 0 7px}
+input,select,textarea{background:#fffefb;border:1px solid #d6e0d4;border-radius:13px;min-height:48px;padding:12px 14px;color:var(--ink);outline:none;transition:border-color .18s,box-shadow .18s}
+textarea{min-height:90px}
+input:focus,select:focus,textarea:focus{border-color:#6f9d61;box-shadow:0 0 0 3px #6f9d6124}
+button{min-height:46px;border:0;border-radius:14px;background:linear-gradient(135deg,#246b49,#174b36);color:#fff;font-weight:700;letter-spacing:.1px;padding:12px 15px;box-shadow:0 4px 10px #1b56351f;transition:transform .15s,filter .15s}
+button:active{transform:scale(.98);filter:brightness(.96)}
+button.secondary{background:linear-gradient(135deg,#e4eddf,#d3e2d0);color:#214b36;box-shadow:none;border:1px solid #d0dfce}
+button.danger{background:linear-gradient(135deg,#b84c43,#963a34);color:#fff}
+.row{align-items:center}
+.small{color:var(--muted);font-size:12px;line-height:1.65}
+.stat{background:linear-gradient(145deg,#edf5e8,#e0eddb);border:1px solid #dce8d5;border-radius:17px;padding:15px}
+.stat strong{color:var(--forest);font-size:27px}
+.tag{background:#e2efdc;color:#28543b;border-radius:99px}
+.visit{border-color:#e4eade;padding:14px 2px}
+.empty{background:#f3f6ed;border-radius:14px;color:#68786c}
+hr{border:0;border-top:1px solid #e2e9de;margin:20px 0}
+#appNavigation{position:fixed;z-index:1000;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,680px);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:9px 7px calc(9px + env(safe-area-inset-bottom));margin:0;background:linear-gradient(135deg,#103a2b,#1c573c);border-radius:19px 19px 0 0;box-shadow:0 -7px 24px #173e2c25}
+#appNavigation button{display:flex;align-items:center;justify-content:center;flex-direction:column;white-space:normal;overflow-wrap:anywhere;min-width:0;min-height:53px;margin:0;padding:7px 2px;border-radius:12px;background:transparent;color:#e6f0e6;box-shadow:none;border:1px solid transparent;font-size:10px;line-height:1.35;font-weight:650}
+#appNavigation button:first-child{background:#6f9d45;color:#fff;border-color:#8db96a}
+#appNavigation button.secondary{background:transparent;color:#e6f0e6}
+#appNavigation button:active{background:#ffffff20}
+.home-hero{position:relative;overflow:hidden;border-radius:24px;padding:22px 19px;margin:3px 0 16px;color:#fff;background:linear-gradient(125deg,#10392b 0%,#1e6142 58%,#6f965a 100%);box-shadow:0 12px 26px #1b56352b}
+.home-hero:after{content:"🐄";position:absolute;right:13px;bottom:7px;font-size:66px;opacity:.20;filter:grayscale(.2);pointer-events:none}
+.home-kicker{font-size:10px;letter-spacing:1.5px;color:#d4e8d3;font-weight:800}
+.home-hero h2{font-size:24px;line-height:1.35;margin:8px 0;color:#fff;max-width:82%}
+.home-hero p{font-size:13px;line-height:1.6;color:#e1eee2;margin:0;max-width:78%}
+.home-actions-title{display:flex;align-items:center;gap:9px;margin:20px 2px 11px;color:var(--forest);font-weight:800;font-size:16px}
+.home-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:17px}
+.home-action{display:flex;align-items:center;gap:11px;min-height:76px;text-align:left;margin:0;padding:13px;background:linear-gradient(145deg,#fffef9,#edf3e7);color:#244a35;border:1px solid #dce8d6;border-radius:18px;box-shadow:0 5px 14px #244a3510}
+.home-action .action-icon{display:grid;place-items:center;flex:0 0 40px;height:40px;border-radius:13px;background:#e1edda;font-size:21px}
+.home-action .action-label{font-size:13px;line-height:1.4}
+#mainAppScreen>.card{scroll-margin-top:14px}
+#authArea{padding-bottom:25px}
+.auth-card{border:1px solid #e1e9dc;background:linear-gradient(145deg,#fffef9,#f3f6ed);border-radius:24px;box-shadow:0 12px 30px #193f2a14}
+.auth-card h2{color:var(--forest)}
+.auth-card input{border-radius:13px}
+.auth-icon{color:var(--forest)}
+@media(min-width:560px){.home-actions{grid-template-columns:repeat(4,minmax(0,1fr))}.home-action{flex-direction:column;align-items:flex-start;min-height:112px}.home-action .action-icon{width:44px;height:44px}}
+@media(max-width:380px){main{padding-left:10px;padding-right:10px}.card{padding:15px}.home-hero{padding:19px 16px}.home-hero h2{font-size:21px}#appNavigation button{font-size:9px}}
+
 </style>
 </head>
 <body>
@@ -57,16 +111,28 @@ button.danger{background:#b91c1c}
 <main>
 <div id="appDataArea" style="display:none">
 
-<div class="row" id="appNavigation">
-  <button type="button" id="mainScreenBtn">🏠 ප්‍රධාන තිරය</button>
-  <button type="button" id="farmerVisitsBtn" class="secondary">👨‍🌾 ගොවි හමුවීම්</button>
-  <button type="button" id="areaDashboardBtn" class="secondary">📊 ප්‍රදේශ සංඛ්‍යාලේඛන</button>
-  <button type="button" id="aiDashboardBtn" class="secondary">🐄 AI සංඛ්‍යාලේඛන</button>
-  <button type="button" id="monthlyReportBtn" class="secondary">📑 මාසික ප්‍රගති වාර්තාව</button>
-  <button type="button" id="userProfileBtn" class="secondary">👤 මගේ Profile</button>
+<div class="row" id="appNavigation" aria-label="ප්‍රධාන මෙනුව">
+  <button type="button" id="mainScreenBtn" aria-label="Home">🏠<span>මුල් පිටුව</span></button>
+  <button type="button" id="farmerVisitsBtn" class="secondary" aria-label="Farm Visits">📍<span>Visits</span></button>
+  <button type="button" id="areaDashboardBtn" class="secondary" aria-label="Area Statistics">📊<span>Area</span></button>
+  <button type="button" id="aiDashboardBtn" class="secondary" aria-label="AI Statistics">🐄<span>AI</span></button>
+  <button type="button" id="monthlyReportBtn" class="secondary" aria-label="Monthly Report">📑<span>Report</span></button>
+  <button type="button" id="userProfileBtn" class="secondary" aria-label="My Profile">👤<span>Profile</span></button>
 </div>
 
 <div id="mainAppScreen">
+<section class="home-hero">
+  <div class="home-kicker">LIVESTOCK DEVELOPMENT · FIELD WORK</div>
+  <h2>අදත් සාර්ථක දවසක් කරගමු! 🌱</h2>
+  <p>ඔබගේ ගොවිපල ක්ෂේත්‍ර කටයුතු පහසුවෙන් සටහන් කරගන්න.</p>
+</section>
+<div class="home-actions-title">✨ ඉක්මන් ක්‍රියාකාරකම්</div>
+<div class="home-actions">
+  <button type="button" class="home-action" onclick="document.getElementById('newFarmerBtn').click();document.getElementById('farmerProfileForm').scrollIntoView({behavior:'smooth',block:'start'})"><span class="action-icon">👨‍🌾</span><span class="action-label">නව ගොවියෙක් එකතු කරන්න</span></button>
+  <button type="button" class="home-action" onclick="document.getElementById('farmerVisitsBtn').click()"><span class="action-icon">📍</span><span class="action-label">Farm Visit සටහන් කරන්න</span></button>
+  <button type="button" class="home-action" onclick="document.getElementById('aiFarmerSearchInput').scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('aiFarmerSearchInput').focus()"><span class="action-icon">🐄</span><span class="action-label">AI Record ඇතුළත් කරන්න</span></button>
+  <button type="button" class="home-action" onclick="document.getElementById('monthlyReportBtn').click()"><span class="action-icon">📑</span><span class="action-label">Monthly Progress Report</span></button>
+</div>
 <div class="card">
 <h3>👨‍🌾 Farmer Profiles / ගොවි පැතිකඩ</h3>
 
@@ -191,7 +257,7 @@ button.danger{background:#b91c1c}
 <div class="card">
 
 <div class="card">
-<h3>🐄 කෘත්‍රිම සිංචන වාර්තා / AI Records</h3>
+<h3 id="aiRecordsHeading">🐄 කෘත්‍රිම සිංචන වාර්තා / AI Records</h3>
 <div class="card">
 <h3>🔔 අද කළ යුතු AI පසු විපරම්</h3>
 <div id="aiFollowupsDashboard"><p>පසු විපරම් පරීක්ෂා කරමින්...</p></div>
