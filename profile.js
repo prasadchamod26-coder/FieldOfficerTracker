@@ -886,7 +886,6 @@ function refreshFarmerSelect(){
   if (typeof refreshAreaStatisticsDashboard === 'function') {
     refreshAreaStatisticsDashboard();
   }
-  if (typeof renderFarmerDirectory === 'function') renderFarmerDirectory();
   const farmerCount=document.getElementById('farmers');
   if(farmerCount) farmerCount.textContent=String(farmers.length);
 
@@ -2848,7 +2847,7 @@ const farmerDirectorySpecies = [
 let activeFarmerDirectorySpecies = null;
 
 function normalizeFarmerDirectoryText(value){
-  return String(value||'').normalize('NFC').trim().toLocaleLowerCase().replace(/\\s+/g,' ');
+  return String(value||'').normalize('NFC').trim().toLocaleLowerCase().replace(/\s+/g,' ');
 }
 function escapeFarmerDirectoryHtml(value){
   return String(value===undefined||value===null?'':value).replace(/[&<>"']/g,character=>({
