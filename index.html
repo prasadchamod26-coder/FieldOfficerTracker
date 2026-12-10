@@ -1169,7 +1169,39 @@ $('pdfBtn').onclick=()=>{
  ${rows||'<tr><td colspan="6">මෙම මාසයට දත්ත නැත</td></tr>'}
  </tbody></table>
  <div class="total">මුළු මාසික සංචාර ගණන: ${list.length}</div>
- </body></html>`;
+ 
+<script>
+(function () {
+  const nav = document.getElementById('appNavigation');
+  if (!nav) return;
+
+  const visibleTabs = ['mainScreenBtn', 'farmerVisitsBtn', 'monthlyReportBtn', 'userProfileBtn'];
+
+  function updateActiveTab(clickedId) {
+    const activeId = (clickedId === 'areaDashboardBtn' || clickedId === 'aiDashboardBtn')
+      ? 'farmerVisitsBtn'
+      : clickedId;
+
+    visibleTabs.forEach(function (id) {
+      const button = document.getElementById(id);
+      if (!button) return;
+      const active = id === activeId;
+      button.classList.toggle('is-active', active);
+      if (active) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    });
+  }
+
+  nav.addEventListener('click', function (event) {
+    const button = event.target.closest('button');
+    if (button && nav.contains(button)) updateActiveTab(button.id);
+  });
+
+  updateActiveTab('mainScreenBtn');
+})();
+</script>
+
+</body></html>`;
  if(window.AndroidBridge && window.AndroidBridge.printPdf){
    window.AndroidBridge.printPdf(html);
  }else{
