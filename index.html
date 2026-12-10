@@ -896,7 +896,7 @@ $('pdfBtn').onclick=()=>{
  const rows=list.map(v=>`
  <tr>
  <td>${esc(v.date.replaceAll('-','.'))}</td>
- <td>${esc((()=>{const f=(Array.isArray(farmers)?farmers.find(x=>v.farmerId&&String(x.id)===String(v.farmerId)):null)||(Array.isArray(farmers)?farmers.find(x=>normalizeVisitMatchValue(x.name)===normalizeVisitMatchValue(v.name)&&(!x.reg||!v.reg||normalizeVisitMatchValue(x.reg)===normalizeVisitMatchValue(v.reg))&&(!x.phone||!v.phone||normalizeVisitMatchValue(x.phone)===normalizeVisitMatchValue(v.phone))):null);return f?.honorific||'මහතා';})())} ${esc(v.name)}</td>
+ <td>${esc(v.name)} ${esc((()=>{const f=(Array.isArray(farmers)?farmers.find(x=>v.farmerId&&String(x.id)===String(v.farmerId)):null)||(Array.isArray(farmers)?farmers.find(x=>normalizeVisitMatchValue(x.name)===normalizeVisitMatchValue(v.name)&&(!x.reg||!v.reg||normalizeVisitMatchValue(x.reg)===normalizeVisitMatchValue(v.reg))&&(!x.phone||!v.phone||normalizeVisitMatchValue(x.phone)===normalizeVisitMatchValue(v.phone))):null);return f?.honorific||'මහතා';})())}</td>
  <td>${esc(v.village||'—')}</td>
  <td>${esc(v.activity||'—')}</td>
  <td>${esc(v.reg||'—')}</td>
