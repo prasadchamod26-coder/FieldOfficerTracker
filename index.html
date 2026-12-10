@@ -89,6 +89,12 @@ button.danger{background:#b91c1c}
 <label>ගොවි නම *</label>
 <input id="profileName" maxlength="100">
 
+<label>ආමන්ත්‍රණය / Title</label>
+<select id="profileHonorific">
+<option value="මහතා">මහතා</option>
+<option value="මහත්මිය">මහත්මිය</option>
+</select>
+
 <label>ලියාපදිංචි අංකය</label>
 <input id="profileReg" maxlength="60">
 
@@ -890,10 +896,11 @@ $('pdfBtn').onclick=()=>{
  const rows=list.map(v=>`
  <tr>
  <td>${esc(v.date.replaceAll('-','.'))}</td>
- <td>${esc(v.name)} මහතා</td>
+ <td>${esc(v.name)} ${esc((()=>{const f=(Array.isArray(farmers)?farmers.find(x=>v.farmerId&&String(x.id)===String(v.farmerId)):null)||(Array.isArray(farmers)?farmers.find(x=>normalizeVisitMatchValue(x.name)===normalizeVisitMatchValue(v.name)&&(!x.reg||!v.reg||normalizeVisitMatchValue(x.reg)===normalizeVisitMatchValue(v.reg))&&(!x.phone||!v.phone||normalizeVisitMatchValue(x.phone)===normalizeVisitMatchValue(v.phone))):null);return f?.honorific||'මහතා';})())}</td>
  <td>${esc(v.village||'—')}</td>
  <td>${esc(v.activity||'—')}</td>
  <td>${esc(v.reg||'—')}</td>
+ <td>${esc(v.voucherNo || (Array.isArray(inseminations) ? (inseminations.find(r=>String(r.id)===String(v.aiRecordId||''))?.voucherNo || '') : '') || '—')}</td>
  </tr>`).join('');
  const html=`<!DOCTYPE html><html lang="si"><head><meta charset="UTF-8">
  <title>Monthly Field Visit Report ${ym}</title>
@@ -910,9 +917,9 @@ $('pdfBtn').onclick=()=>{
  <p style="text-align:center">Monthly Field Visit Report — ${esc(ym)}</p>
  <table><thead><tr>
  <th>දිනය</th><th>ගොවි මහතාගේ නම</th><th>ප්‍රදේශය</th>
- <th>ගොවිපල වර්ගය</th><th>ලියාපදිංචි අංකය</th>
+ <th>ගොවිපල වර්ගය</th><th>ලියාපදිංචි අංකය</th><th>කෘතීම සිංචන වවුචර් අංකය</th>
  </tr></thead><tbody>
- ${rows||'<tr><td colspan="5">මෙම මාසයට දත්ත නැත</td></tr>'}
+ ${rows||'<tr><td colspan="6">මෙම මාසයට දත්ත නැත</td></tr>'}
  </tbody></table>
  <div class="total">මුළු මාසික සංචාර ගණන: ${list.length}</div>
  </body></html>`;
