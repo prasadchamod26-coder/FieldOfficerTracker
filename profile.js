@@ -354,6 +354,46 @@ function isVisitForFarmer(visit, farmer) {
   return true;
 }
 
+// Farmer Profile එකේ Reg. අංකය ගැළපෙන සියලු පැරණි Farm Visit වලට එක් කිරීම.
+function syncFarmerRegistrationToVisits(farmer) {
+  if (!farmer || !farmer.reg || !Array.isArray(visits)) return false;
+  const registrationNo = String(farmer.reg).trim();
+  if (!registrationNo) return false;
+  let changed = false;
+  visits.forEach(visit => {
+    if (!isVisitForFarmer(visit, farmer)) return;
+    if (!String(visit.reg || '').trim()) {
+      visit.reg = registrationNo;
+      if (visit.status === 'new') visit.status = 'registered';
+      changed = true;
+    }
+  });
+  return changed;
+}
+
+// Farm Visit එකකින් අලුත් Reg. අංකයක් ලැබුණොත් Farmer Profile එකටත් සම්බන්ධ කරයි.
+function syncFarmerRegistrationFromVisit(visit) {
+  if (!visit || !String(visit.reg || '').trim() || !Array.isArray(farmers)) return false;
+  let farmer = visit.farmerId
+    ? farmers.find(f => String(f.id) === String(visit.farmerId))
+    : null;
+  if (!farmer) farmer = farmers.find(f => isVisitForFarmer(visit, f));
+  if (!farmer) return false;
+  const visitReg = normalizeFarmerMatchValue(visit.reg);
+  const farmerReg = normalizeFarmerMatchValue(farmer.reg);
+  if (farmerReg && farmerReg !== visitReg) return false;
+  let changed = false;
+  if (!farmerReg) {
+    farmer.reg = String(visit.reg).trim();
+    farmer.status = 'registered';
+    farmer.updatedAt = new Date().toISOString();
+    changed = true;
+  }
+  if (syncFarmerRegistrationToVisits(farmer)) changed = true;
+  if (changed) saveFarmers();
+  return changed;
+}
+
 function getLatestFarmerVisitLocation(farmer) {
   if (!farmer || !Array.isArray(visits)) return null;
   const matches = visits.filter(visit =>
@@ -441,6 +481,10 @@ function addFarmerProfile(data) {
   };
 
   farmers.push(farmer);
+
+  // Profile එකට Reg. අංකයක් සමඟ එක් කළේ නම් පෙර තිබූ ගැළපෙන Visits වලටත් එය එක් කරයි.
+  if (farmer.reg) syncFarmerRegistrationToVisits(farmer);
+
   saveFarmers();
 
   return farmer;
@@ -464,6 +508,9 @@ function updateFarmerLivestock(farmerId, livestock, shouldSave = true) {
   farmer.livestock = livestock;
   farmer.livestockUpdatedAt = new Date().toISOString();
   farmer.updatedAt = new Date().toISOString();
+
+  // Reg. අංකය එකතු/වෙනස් කළ විට ගැළපෙන පැරණි Farm Visit සටහන් යාවත්කාලීන කරයි.
+  if (farmer.reg) syncFarmerRegistrationToVisits(farmer);
 
   if (shouldSave) saveFarmers();
 }
@@ -2564,6 +2611,8 @@ function migrateCaseInsensitiveDuplicates() {
   const beforeVisitVillages = JSON.stringify(visitVillages);
 
   const farmerChanged = mergeDuplicateFarmerProfiles();
+  // Cloud/local දත්ත එකතු වූ පසුවත් Profile Reg. අංක හිස් පැරණි Visits වලට පුරවයි.
+  farmers.forEach(farmer => syncFarmerRegistrationToVisits(farmer));
   const areasChanged = normalizeExistingFarmAreaNames();
   const aiChanged = beforeAI !== JSON.stringify(inseminations);
   const visitsChanged = beforeVisits !== JSON.stringify(visits);
