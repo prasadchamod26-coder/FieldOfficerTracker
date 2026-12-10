@@ -896,7 +896,7 @@ window.addEventListener('unhandledrejection', function(e) {
 
 const KEY='fieldOfficerTracker_v1';
 const AUTO_BACKUP_KEY='fieldOfficerTracker_autoBackup_v1';
-let visits=[];
+var visits=[];
 try{visits=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(visits))visits=[];}catch(e){visits=[];}
 const $=id=>document.getElementById(id);
 const today=new Date();
