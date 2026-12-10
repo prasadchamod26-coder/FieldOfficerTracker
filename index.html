@@ -842,6 +842,7 @@ $('visitForm').addEventListener('submit',e=>{
  if(status==='registered'&&!reg&&!confirm('Registration number is empty. Save as registered anyway?'))return;
  const savedVisit={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),farmerId,name,reg,phone,status,date:$('date').value,village:$('village').value.trim(),activity:$('activity').value,notes:$('notes').value.trim(),latitude:$('latitude').value,longitude:$('longitude').value,gpsAccuracy:$('gpsAccuracy').value,gpsTimestamp:$('gpsTimestamp').value};
  visits.push(savedVisit);
+ if(typeof syncFarmerRegistrationFromVisit==='function') syncFarmerRegistrationFromVisit(savedVisit);
  if(typeof syncFarmerLocationFromVisit==='function') syncFarmerLocationFromVisit(savedVisit);
  save();
  $('visitForm').reset();
