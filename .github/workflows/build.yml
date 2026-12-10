@@ -154,6 +154,14 @@ jobs:
                           <category android:name="android.intent.category.LAUNCHER"/>
                       </intent-filter>
                   </activity>
+                  <receiver
+                      android:name=".UpdateInstalledReceiver"
+                      android:enabled="true"
+                      android:exported="false">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                      </intent-filter>
+                  </receiver>
               </application>
           </manifest>
           EOF
@@ -230,7 +238,7 @@ jobs:
 
                   IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
                   if (Build.VERSION.SDK_INT >= 33) {
-                      registerReceiver(downloadReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+                      registerReceiver(downloadReceiver, filter, Context.RECEIVER_EXPORTED);
                   } else {
                       registerReceiver(downloadReceiver, filter);
                   }
@@ -399,8 +407,8 @@ jobs:
                       return;
                   }
 
-                  Intent install = new Intent(Intent.ACTION_VIEW);
-                  install.setDataAndType(apkUri, "application/vnd.android.package-archive");
+                  Intent install = new Intent(Intent.ACTION_INSTALL_PACKAGE);
+                  install.setData(apkUri);
                   install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                   install.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                   startActivity(install);
@@ -491,6 +499,22 @@ jobs:
                       } catch (Exception e) {
                           Toast.makeText(this, "ගොනුව සුරැකීමට නොහැකි වුණා", Toast.LENGTH_LONG).show();
                       }
+                  }
+              }
+          }
+
+          class UpdateInstalledReceiver extends BroadcastReceiver {
+              @Override
+              public void onReceive(Context context, Intent intent) {
+                  if (!Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) {
+                      return;
+                  }
+                  Intent launch = context.getPackageManager()
+                      .getLaunchIntentForPackage(context.getPackageName());
+                  if (launch != null) {
+                      launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                          | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                      context.startActivity(launch);
                   }
               }
           }
