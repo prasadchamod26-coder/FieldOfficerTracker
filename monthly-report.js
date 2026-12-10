@@ -214,13 +214,13 @@
     return m ? m.label : id;
   }
 
-  function updateActivityMetricOptions(preferredMetric) {
+  function updateActivityMetricOptions() {
     const groupId = $('mrMetricGroup') ? $('mrMetricGroup').value : '';
     const sectionSelect = $('mrMetricSection');
-    const metricSelect = $('mrMetric');
-    if (!sectionSelect || !metricSelect) return;
-    // Only show sections that contain manually enterable metrics.
-    // AI sections are automatic and must not appear as empty choices here.
+    const inputBox = $('mrMetricInputs');
+    if (!sectionSelect || !inputBox) return;
+    // Only manually enterable sections are shown. All metrics in the
+    // selected subsection get their own quantity field for one combined save.
     const sections = Array.from(new Set(METRICS
       .filter(m => m.group === groupId && m.mode !== 'auto')
       .map(m => m.section)));
@@ -229,12 +229,9 @@
     ).join('');
     const section = sectionSelect.value;
     const metrics = METRICS.filter(m => m.mode !== 'auto' && m.group === groupId && m.section === section);
-    metricSelect.innerHTML = metrics.map(m =>
-      '<option value="' + m.id + '">' + esc(m.label) + '</option>'
+    inputBox.innerHTML = metrics.map(m =>
+      '<label>' + esc(m.label) + '</label><input type="number" min="0" step="0.01" inputmode="decimal" data-metric-id="' + m.id + '" placeholder="ගණන / ප්‍රමාණය">'
     ).join('');
-    if (preferredMetric && metrics.some(m => m.id === preferredMetric)) {
-      metricSelect.value = preferredMetric;
-    }
   }
 
   function populateMetricSelects() {
@@ -385,36 +382,39 @@
   }
 
   function saveActivity() {
-    const metricId = $('mrMetric').value;
-    const metric = METRICS.find(x => x.id === metricId);
     const date = $('mrActivityDate').value;
-    const quantity = Number($('mrQuantity').value);
     const notes = $('mrActivityNotes').value.trim();
     const mode = $('mrEntryMode').value;
-    if (!metric || !date || !Number.isFinite(quantity) || quantity < 0) {
-      alert('ක්‍රියාකාරකම, දිනය සහ නිවැරදි ප්‍රමාණය ඇතුළත් කරන්න.');
+    const fields = Array.from(document.querySelectorAll('#mrMetricInputs [data-metric-id]'));
+    const values = fields.filter(input => input.value.trim() !== '').map(input => ({
+      metricId: input.getAttribute('data-metric-id'),
+      quantity: Number(input.value)
+    }));
+    if (!date || !values.length || values.some(x => !Number.isFinite(x.quantity) || x.quantity < 0)) {
+      alert('දිනය සහ අවම වශයෙන් එක් වාර්තා අයිතමයක නිවැරදි ගණනක් ඇතුළත් කරන්න.');
       return;
     }
     const month = date.slice(0,7);
-    state.sourceModes[sourceKey(month,metricId)] = mode;
-    if (mode === 'monthly') {
-      const existing = state.monthlyUpdates.find(x => x.month === month && x.metricId === metricId);
-      if (existing) {
-        existing.quantity = quantity;
-        existing.notes = notes;
-        existing.updatedAt = new Date().toISOString();
+    const timestamp = new Date().toISOString();
+    values.forEach(({metricId,quantity}) => {
+      state.sourceModes[sourceKey(month,metricId)] = mode;
+      if (mode === 'monthly') {
+        const existing = state.monthlyUpdates.find(x => x.month === month && x.metricId === metricId);
+        if (existing) {
+          existing.quantity = quantity;
+          existing.notes = notes;
+          existing.updatedAt = timestamp;
+        } else {
+          state.monthlyUpdates.push({id:'mr_'+Date.now().toString(36)+'_'+metricId,month,metricId,quantity,notes,updatedAt:timestamp});
+        }
       } else {
-        state.monthlyUpdates.push({id:'mr_'+Date.now().toString(36),month,metricId,quantity,notes,updatedAt:new Date().toISOString()});
+        state.activityEntries.push({
+          id:'mre_'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)+'_'+metricId,
+          date,metricId,quantity,notes,createdAt:timestamp
+        });
       }
-    } else {
-      state.activityEntries.push({
-        id:'mre_'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),
-        date,metricId,quantity,notes,createdAt:new Date().toISOString()
-      });
-    }
-    $('mrActivityDate').value = date;
-    $('mrQuantity').value = '';
-    $('mrActivityNotes').value = '';
+    });
+    fields.forEach(input => { input.value = ''; });
     persist(true);
   }
 
