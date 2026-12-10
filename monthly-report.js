@@ -504,11 +504,13 @@
     render();
   };
   window.getMonthlyReportCloudRecords = function () {
-    return hasSavedState ? [state] : [];
+    if (!hasSavedState) return [];
+    return [Object.assign({}, state, {backups:[]})];
   };
   window.setMonthlyReportCloudRecords = function (records) {
     if (Array.isArray(records) && records.length) {
-      state = Object.assign(defaultState(),records.find(x=>x && x.id==='data') || records[0]);
+      const localBackups = Array.isArray(state.backups) ? state.backups : [];
+      state = Object.assign(defaultState(),records.find(x=>x && x.id==='data') || records[0],{backups:localBackups});
       hasSavedState = true;
       try { localStorage.setItem(KEY,JSON.stringify([state])); } catch (e) {}
     } else {
