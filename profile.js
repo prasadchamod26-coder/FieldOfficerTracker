@@ -557,6 +557,7 @@ function addInseminationRecord(data) {
     animalTag: data.animalTag || '',
     inseminationDate: data.inseminationDate || '',
     semenStrawNo: data.semenStrawNo || '',
+    ...(data.voucherNo ? { voucherNo: String(data.voucherNo).trim() } : {}),
     officer: data.officer || '',
     isHistorical: data.isHistorical === true,
     historicalFollowupPending: data.isHistorical === true,
@@ -2320,11 +2321,12 @@ document.getElementById('saveAiRecordBtn').addEventListener('click',()=>{
     animalTag: document.getElementById('aiAnimalTag').value.trim(),
     inseminationDate,
     semenStrawNo: document.getElementById('aiStrawNo').value.trim(),
+    voucherNo: document.getElementById('aiVoucherNo').value.trim(),
     officer: document.getElementById('aiOfficer').value.trim(),
     isHistorical
   });
 
-  ['aiAnimalTag', 'aiDate', 'aiStrawNo', 'aiOfficer']
+  ['aiAnimalTag', 'aiDate', 'aiStrawNo', 'aiVoucherNo', 'aiOfficer']
     .forEach(id => document.getElementById(id).value = '');
 
 
