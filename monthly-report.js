@@ -221,12 +221,14 @@
     if (!sectionSelect || !inputBox) return;
     // Only manually enterable sections are shown. All metrics in the
     // selected subsection get their own quantity field for one combined save.
+    const previousSection = sectionSelect.value;
     const sections = Array.from(new Set(METRICS
       .filter(m => m.group === groupId && m.mode !== 'auto')
       .map(m => m.section)));
     sectionSelect.innerHTML = sections.map(section =>
       '<option value="' + esc(section) + '">' + esc(section) + '</option>'
     ).join('');
+    if (sections.includes(previousSection)) sectionSelect.value = previousSection;
     const section = sectionSelect.value;
     const metrics = METRICS.filter(m => m.mode !== 'auto' && m.group === groupId && m.section === section);
     inputBox.innerHTML = metrics.map(m =>
@@ -254,12 +256,14 @@
     const sectionSelect = $('mrTargetSection');
     const inputBox = $('mrTargetInputs');
     if (!sectionSelect || !inputBox) return;
+    const previousSection = sectionSelect.value;
     const sections = Array.from(new Set(METRICS
       .filter(m => m.group === groupId)
       .map(m => m.section)));
     sectionSelect.innerHTML = sections.map(section =>
       '<option value="' + esc(section) + '">' + esc(section) + '</option>'
     ).join('');
+    if (sections.includes(previousSection)) sectionSelect.value = previousSection;
     const section = sectionSelect.value;
     const seen = new Set();
     const metrics = METRICS.filter(m => m.group === groupId && m.section === section);
