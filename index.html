@@ -1194,5 +1194,27 @@ render();
 <script src="updater.js"></script>
 <script src="profile.js"></script>
 <script src="monthly-report.js"></script>
+
+<script>
+window.handleAndroidBack = function () {
+  const screenIds = [
+    'farmerVisitsScreen',
+    'areaDashboardScreen',
+    'aiDashboardScreen',
+    'userProfileScreen',
+    'monthlyReportScreen'
+  ];
+  const isVisible = id => {
+    const el = document.getElementById(id);
+    return !!el && getComputedStyle(el).display !== 'none';
+  };
+  if (screenIds.some(isVisible)) {
+    const homeButton = document.getElementById('mainScreenBtn');
+    if (homeButton) homeButton.click();
+    return true;
+  }
+  return false;
+};
+</script>
 </body>
 </html>

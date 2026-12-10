@@ -203,6 +203,7 @@ jobs:
               private BroadcastReceiver downloadReceiver;
               private String pendingGeoOrigin;
               private android.webkit.GeolocationPermissions.Callback pendingGeoCallback;
+              private WebView webView;
 
 
               @Override
@@ -234,7 +235,7 @@ jobs:
                       registerReceiver(downloadReceiver, filter);
                   }
 
-                  WebView webView = new WebView(this);
+                  webView = new WebView(this);
 
                   // Disable Android Autofill suggestions inside this WebView.
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -345,6 +346,21 @@ jobs:
 
                   setContentView(webView);
                   webView.loadUrl("https://appassets.androidplatform.net/assets/index.html");
+              }
+
+              @Override
+              public void onBackPressed() {
+                  if (webView == null) {
+                      super.onBackPressed();
+                      return;
+                  }
+                  webView.evaluateJavascript(
+                      "(function(){return window.handleAndroidBack ? window.handleAndroidBack() : false;})()",
+                      value -> {
+                          if (!"true".equals(value)) {
+                              MainActivity.super.onBackPressed();
+                          }
+                      });
               }
 
               @Override
