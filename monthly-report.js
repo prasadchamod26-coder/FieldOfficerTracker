@@ -417,6 +417,7 @@
     const year = month.slice(0,4);
     const monthName = MONTHS[Number(month.slice(5,7))-1];
     let rows = '';
+    let aiTargetPrinted = false;
     GROUPS.forEach(group => {
       rows += '<tr class="group"><th colspan="4">' + esc(group.title) + '</th></tr>';
       let section = '';
@@ -425,7 +426,9 @@
           rows += '<tr class="section"><td colspan="4"><b>' + esc(m.section) + '</b></td></tr>';
           section = m.section;
         }
-        rows += '<tr><td>' + esc(m.label) + '</td><td>' + fmt(targetFor(m,year)) + '</td><td>' + fmt(valueFor(m,month,false)) +
+        const annualTargetText = m.targetId === 'ai_total' ? (aiTargetPrinted ? '' : fmt(targetFor(m,year))) : fmt(targetFor(m,year));
+        if (m.targetId === 'ai_total') aiTargetPrinted = true;
+        rows += '<tr><td>' + esc(m.label) + '</td><td>' + annualTargetText + '</td><td>' + fmt(valueFor(m,month,false)) +
           '</td><td>' + fmt(valueFor(m,month,true)) + '</td></tr>';
       });
     });
