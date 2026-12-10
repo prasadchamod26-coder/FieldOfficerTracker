@@ -266,6 +266,7 @@ async function syncCloud() {
   if (!cloudUser || !cloudReady || cloudBusy) return;
 
   cloudBusy = true;
+  let cloudSyncSucceeded = false;
 
   try {
     const ref = cloudDB.collection('users')
@@ -318,6 +319,7 @@ async function syncCloud() {
       'fieldOfficerTracker_inseminations_v1'
     );
 
+    cloudSyncSucceeded = true;
     document.getElementById('saveStatus').textContent =
       pendingDeletes.length
         ? 'Delete Sync Pending'
@@ -329,6 +331,13 @@ async function syncCloud() {
       'Cloud Sync අසාර්ථකයි. Local දත්ත ආරක්ෂිතයි.';
   } finally {
     cloudBusy = false;
+    if (cloudSyncSucceeded && typeof window.afterCloudDataSync === 'function') {
+      try {
+        if (window.afterCloudDataSync()) syncCloud();
+      } catch (migrationError) {
+        console.error('Post-sync data normalization failed:', migrationError);
+      }
+    }
   }
 }
 
