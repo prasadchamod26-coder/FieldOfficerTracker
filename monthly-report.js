@@ -218,10 +218,18 @@
     const opts = METRICS.filter(m => m.mode !== 'auto').map(m =>
       '<option value="' + m.id + '">' + esc(m.section + ' — ' + m.label) + '</option>'
     ).join('');
-    ['mrMetric','mrTargetMetric'].forEach(id => {
-      const el = $(id);
-      if (el) el.innerHTML = opts;
+    const targetIds = new Set();
+    const targetOptions = [];
+    METRICS.forEach(m => {
+      const id = m.targetId || m.id;
+      if (targetIds.has(id)) return;
+      targetIds.add(id);
+      targetOptions.push('<option value="' + id + '">' +
+        esc(m.targetId === 'ai_total' ? '1. Artificial Insemination — Cattle + Buffalo + Goat' : m.section + ' — ' + m.label) +
+        '</option>');
     });
+    if ($('mrMetric')) $('mrMetric').innerHTML = opts;
+    if ($('mrTargetMetric')) $('mrTargetMetric').innerHTML = targetOptions.join('');
   }
 
   function renderSummary() {
@@ -233,11 +241,11 @@
     let html = '';
     GROUPS.forEach(group => {
       const metrics = METRICS.filter(m => m.group === group.id);
-      html += '<tr class="mr-group"><th colspan="5">' + esc(group.title) + '</th></tr>';
+      html += '<tr class="mr-group"><th colspan="6">' + esc(group.title) + '</th></tr>';
       let lastSection = '';
       metrics.forEach(metric => {
         if (metric.section !== lastSection) {
-          html += '<tr class="mr-section"><td colspan="5">' + esc(metric.section) + '</td></tr>';
+          html += '<tr class="mr-section"><td colspan="6">' + esc(metric.section) + '</td></tr>';
           lastSection = metric.section;
         }
         const monthly = valueFor(metric, month, false);
@@ -247,7 +255,7 @@
         const mode = metric.mode === 'auto' ? 'Automatic' : (modeFor(month, metric.id) === 'monthly' ? 'Monthly Update' : 'Activity Entry');
         html += '<tr><td>' + esc(metric.label) + '</td><td>' + (metric.mode === 'auto' ? 'Automatic' : esc(mode)) +
           '</td><td class="num">' + fmt(target) + '</td><td class="num">' + fmt(monthly) +
-          '</td><td class="num">' + fmt(cumulative) + '</td></tr>';
+          '</td><td class="num">' + fmt(cumulative) + '</td><td class="num">' + fmt(balance) + '</td></tr>';
       });
     });
     body.innerHTML = html;
@@ -256,8 +264,8 @@
     $('mrCasualYear').textContent = fmt(leaves.casualYear);
     $('mrMedicalMonth').textContent = fmt(leaves.medicalMonth);
     $('mrMedicalYear').textContent = fmt(leaves.medicalYear);
-    const totalActivities = METRICS.reduce((n,m) => n + valueFor(m,month,false),0);
-    $('mrActivityCount').textContent = fmt(totalActivities);
+    const activeMetrics = METRICS.filter(m => valueFor(m,month,false) > 0).length;
+    $('mrActivityCount').textContent = String(activeMetrics);
     $('mrEntryCount').textContent = String((state.activityEntries || []).filter(x => String(x.date||'').slice(0,7)===month).length);
   }
 
@@ -303,7 +311,7 @@
     if ($('mrTargetYear')) $('mrTargetYear').textContent = year;
     const targetMetric = $('mrTargetMetric');
     if (targetMetric) {
-      const m = METRICS.find(x => x.id === targetMetric.value);
+      const m = METRICS.find(x => (x.targetId || x.id) === targetMetric.value);
       $('mrAnnualTarget').value = m ? targetFor(m,year) || '' : '';
     }
     const leaveType = $('mrLeaveType');
@@ -319,7 +327,7 @@
   }
 
   function saveTarget() {
-    const metric = METRICS.find(x => x.id === $('mrTargetMetric').value);
+    const metric = METRICS.find(x => (x.targetId || x.id) === $('mrTargetMetric').value);
     const amount = Number($('mrAnnualTarget').value);
     if (!metric || !Number.isFinite(amount) || amount < 0) {
       alert('නිවැරදි Annual Target අගයක් ඇතුළත් කරන්න.');
@@ -390,15 +398,14 @@
     const monthName = MONTHS[Number(month.slice(5,7))-1];
     let rows = '';
     GROUPS.forEach(group => {
-      rows += '<tr class="group"><th colspan="5">' + esc(group.title) + '</th></tr>';
+      rows += '<tr class="group"><th colspan="4">' + esc(group.title) + '</th></tr>';
       let section = '';
       METRICS.filter(m => m.group === group.id).forEach(m => {
         if (m.section !== section) {
-          rows += '<tr class="section"><td colspan="5"><b>' + esc(m.section) + '</b></td></tr>';
+          rows += '<tr class="section"><td colspan="4"><b>' + esc(m.section) + '</b></td></tr>';
           section = m.section;
         }
-        rows += '<tr><td>' + esc(m.label) + '</td><td>' + (m.mode === 'auto' ? 'Automatic' : '') +
-          '</td><td>' + fmt(targetFor(m,year)) + '</td><td>' + fmt(valueFor(m,month,false)) +
+        rows += '<tr><td>' + esc(m.label) + '</td><td>' + fmt(targetFor(m,year)) + '</td><td>' + fmt(valueFor(m,month,false)) +
           '</td><td>' + fmt(valueFor(m,month,true)) + '</td></tr>';
       });
     });
@@ -410,7 +417,7 @@
       '</style></head><body><h2>Monthly Progress Report for Livestock Development Instructors</h2>' +
       '<div class="meta"><span>LDI Name: '+esc(state.profile.officerName||'________________')+'</span><span>Office: '+esc(state.profile.office||'________________')+'</span></div>' +
       '<div class="meta"><span>Month &amp; Year: '+esc(monthName+' '+year)+'</span></div>' +
-      '<table><thead><tr><th>S.N / Duties performed</th><th>Source</th><th>Annual Target</th><th>Personal Progress<br>Monthly</th><th>Cumulative</th></tr></thead><tbody>'+rows+'</tbody></table>' +
+      '<table><thead><tr><th>S.N / Duties performed</th><th>Annual Target</th><th>Personal Progress<br>Monthly</th><th>Cumulative</th></tr></thead><tbody>'+rows+'</tbody></table>' +
       '<div class="leave"><b>Leave particulars for the month:</b><table><tr><th>Casual</th><td>'+fmt(leave.casualMonth)+' days</td><th>Medical</th><td>'+fmt(leave.medicalMonth)+' days</td></tr>' +
       '<tr><th>Total Casual Leave for the year</th><td>'+fmt(leave.casualYear)+' days</td><th>Total Medical Leave for the year</th><td>'+fmt(leave.medicalYear)+' days</td></tr></table></div>' +
       '</body></html>';
