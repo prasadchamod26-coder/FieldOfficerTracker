@@ -302,11 +302,31 @@
     }));
   }
 
+  function renderLeaveHistory() {
+    const month = monthValue();
+    const box = $('mrLeaveHistory');
+    if (!box) return;
+    const rows = (state.leaves || []).filter(x => String(x.date || '').slice(0,7) === month)
+      .slice().sort((a,b) => String(b.date).localeCompare(String(a.date)));
+    box.innerHTML = rows.length ? '<h4>මෙම මාසයේ Leave Entries</h4>' + rows.map(x =>
+      '<div class="mr-entry"><div><b>' + (x.type === 'casual' ? 'Casual Leave' : 'Medical Leave') +
+      ' · ' + fmt(x.days) + ' days</b><div class="small">' + esc(x.date) +
+      (x.notes ? ' · ' + esc(x.notes) : '') + '</div></div><button type="button" class="secondary mr-leave-delete" data-id="' +
+      esc(x.id) + '">Delete</button></div>'
+    ).join('') : '<p class="small">මෙම මාසයට Leave Entries නැත.</p>';
+    box.querySelectorAll('.mr-leave-delete').forEach(btn => btn.addEventListener('click', () => {
+      if (!confirm('මෙම Leave Entry එක මකන්නද?')) return;
+      state.leaves = state.leaves.filter(x => String(x.id) !== btn.dataset.id);
+      persist(true);
+    }));
+  }
+
   function render() {
     const month = monthValue();
     if (!month || !$('mrSummary')) return;
     renderSummary();
     renderHistory();
+    renderLeaveHistory();
     const year = month.slice(0,4);
     if ($('mrTargetYear')) $('mrTargetYear').textContent = year;
     const targetMetric = $('mrTargetMetric');
