@@ -320,7 +320,7 @@ function isLivestockUpdateDue(farmer) {
 
 // Farm Visit GPS Location එක Farmer Profile එකට ගැළපීමෙන් එකතු කිරීම
 function normalizeFarmerMatchValue(value) {
-  return String(value || '').trim().toLocaleLowerCase().replace(/\\s+/g, ' ');
+  return String(value || '').trim().toLocaleLowerCase().replace(/\s+/g, ' ');
 }
 
 function isVisitForFarmer(visit, farmer) {
