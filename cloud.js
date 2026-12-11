@@ -10,6 +10,7 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 
 const cloudAuth = firebase.auth();
+const authPersistenceReady = cloudAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
 const cloudDB = firebase.firestore();
 
 const DELETE_KEY = 'fieldOfficerTracker_pendingDeletes_v1';
@@ -82,6 +83,7 @@ document.getElementById('cloudLoginBtn').onclick = async () => {
 
   try {
     showAuthMessage('authMessage', 'Login වෙමින් පවතී...');
+    await authPersistenceReady;
     const result = await cloudAuth.signInWithEmailAndPassword(email, password);
 
     await result.user.reload();
@@ -776,6 +778,7 @@ async function startCloudSync(user) {
   }
 }
 
+authPersistenceReady.then(() => {
 cloudAuth.onAuthStateChanged(async user => {
   const authArea = document.getElementById('authArea');
   const appArea = document.getElementById('appDataArea');
@@ -838,6 +841,11 @@ cloudAuth.onAuthStateChanged(async user => {
       showAuthScreen('loginScreen');
     }
   }
+});
+}).catch(e => {
+  console.error('Auth persistence setup failed:', e);
+  showAuthMessage('authMessage', 'Login Session සකස් කිරීම අසාර්ථකයි. App එක නැවත විවෘත කරන්න.');
+  showAuthScreen('loginScreen');
 });
 
 const localSave = save;
