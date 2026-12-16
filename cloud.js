@@ -696,8 +696,6 @@ document.getElementById('userProfilePhoto').addEventListener(
 // ================================================
 
 async function startCloudSync(user) {
-  document.getElementById('appDataArea').style.display = 'none';
-
   if (!user || !user.emailVerified) {
     cloudReady = false;
     cloudUser = null;
@@ -705,6 +703,7 @@ async function startCloudSync(user) {
   }
 
   await activateAccountStorage(user.uid);
+  // Show locally saved account data immediately; remote sync continues below.
   document.getElementById('appDataArea').style.display = 'block';
   cloudUser = user;
   cloudReady = false;
@@ -787,6 +786,15 @@ cloudAuth.onAuthStateChanged(async user => {
   if (authFlowLocked) return;
 
   if (user) {
+    // A previously verified session can show its own local data before
+    // the network refresh and cloud download finish.
+    if (user.emailVerified) {
+      await activateAccountStorage(user.uid);
+      authArea.style.display = 'none';
+      accountCard.style.display = 'block';
+      appArea.style.display = 'block';
+    }
+
     try {
       await user.reload();
     } catch (e) {
