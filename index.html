@@ -715,6 +715,17 @@ button.danger{background:#bd453c;color:#fff}
 </div>
 
 <div class="card">
+<h3>🗑️ වැරදිලා ඇතුළත් වූ Visit එකක් මකන්න / Delete an Incorrect Visit</h3>
+<label>මාසය තෝරන්න / Select Month</label>
+<select id="visitDeleteMonth"><option value="">මාසය තෝරන්න</option></select>
+<label>දිනය තෝරන්න / Select Date</label>
+<select id="visitDeleteDate" disabled><option value="">පළමුව මාසය තෝරන්න</option></select>
+<label>ගොවියාගේ නම තෝරන්න / Select Farmer</label>
+<select id="visitDeleteFarmer" disabled><option value="">පළමුව දිනය තෝරන්න</option></select>
+<div id="visitDeleteResults"></div>
+</div>
+
+<div class="card">
 <h3>📋 Visit History / පරීක්ෂණ ඉතිහාසය</h3>
 <input id="search" placeholder="නම, ලියාපදිංචි අංකය හෝ ගම සොයන්න...">
 <div id="history"></div>
@@ -992,6 +1003,7 @@ function render(){
    if(v.status==='registered')farmerStatus.set(k,'registered');
  });
  $('newfarmers').textContent=[...farmerStatus.values()].filter(s=>s==='new').length;
+ renderVisitDeleteTools();
  const q=normalizeVisitMatchValue($('search').value);
  const filtered=visits.filter(v=>v.date===now&&normalizeVisitMatchValue(v.name+' '+v.reg+' '+(v.phone||'')+' '+v.village+' '+v.activity).includes(q)).slice().reverse();
  $('history').innerHTML=filtered.length?filtered.map(v=>`
@@ -1016,7 +1028,52 @@ function render(){
  ${list.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(v=>`<p class="small">${v.date.replaceAll('-','.')} දින ${esc(v.name)} මහතා ${esc(v.activity)}</p>`).join('')}
  `;
 }
+function renderVisitDeleteTools(){
+ const monthSelect=$('visitDeleteMonth');
+ const dateSelect=$('visitDeleteDate');
+ const farmerSelect=$('visitDeleteFarmer');
+ const results=$('visitDeleteResults');
+ if(!monthSelect||!dateSelect||!farmerSelect||!results)return;
+ const selectedMonth=monthSelect.value;
+ const selectedDate=dateSelect.value;
+ const selectedFarmer=farmerSelect.value;
+ const months=[...new Set(visits.map(v=>String(v.date||'').slice(0,7)).filter(v=>/^\\d{4}-\\d{2}$/.test(v)))].sort().reverse();
+ monthSelect.innerHTML='<option value="">මාසය තෝරන්න</option>'+months.map(m=>'<option value="'+esc(m)+'">'+esc(m)+'</option>').join('');
+ if(months.includes(selectedMonth))monthSelect.value=selectedMonth;
+ const month=monthSelect.value;
+ const dates=[...new Set(visits.filter(v=>String(v.date||'').startsWith(month)).map(v=>v.date).filter(Boolean))].sort().reverse();
+ dateSelect.innerHTML='<option value="">දිනය තෝරන්න</option>'+dates.map(d=>'<option value="'+esc(d)+'">'+esc(d)+'</option>').join('');
+ dateSelect.disabled=!month;
+ if(dates.includes(selectedDate))dateSelect.value=selectedDate;
+ const date=dateSelect.value;
+ const farmers=[...new Map(visits.filter(v=>v.date===date).map(v=>[farmerKey(v),v.name])).entries()].sort((a,b)=>String(a[1]).localeCompare(String(b[1]),'si'));
+ farmerSelect.innerHTML='<option value="">ගොවියා තෝරන්න</option>'+farmers.map(([key,name])=>'<option value="'+esc(key)+'">'+esc(name)+'</option>').join('');
+ farmerSelect.disabled=!date;
+ if(farmers.some(([key])=>key===selectedFarmer))farmerSelect.value=selectedFarmer;
+ const farmer=farmerSelect.value;
+ if(!month||!date||!farmer){
+  results.innerHTML='<p class="small">Visit එක තෝරා ගැනීමට මාසය, දිනය සහ ගොවියාගේ නම තෝරන්න.</p>';
+  return;
+ }
+ const matches=visits.filter(v=>v.date===date&&farmerKey(v)===farmer).slice().reverse();
+ results.innerHTML=matches.length?'<p><b>සොයාගත් Visits: '+matches.length+'</b></p>'+matches.map(v=>`
+  <div class="visit">
+   <b>${esc(v.name)}</b> <span class="tag">${esc(v.activity||'')}</span>
+   <div class="small">${esc(v.date)} · ${esc(v.village||'ගම සඳහන් නැත')}<br>${esc(v.notes||'')}</div>
+   <button type="button" class="danger" onclick="removeVisit('${esc(v.id)}')">🗑️ මෙම Visit එක මකන්න</button>
+  </div>`).join(''):'<p class="small">මෙම තේරීමට අදාළ Visit නැත.</p>';
+}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+$('visitDeleteMonth').addEventListener('change',()=>{
+ $('visitDeleteDate').value='';
+ $('visitDeleteFarmer').value='';
+ render();
+});
+$('visitDeleteDate').addEventListener('change',()=>{
+ $('visitDeleteFarmer').value='';
+ render();
+});
+$('visitDeleteFarmer').addEventListener('change',render);
 window.removeVisit=id=>{
  if(confirm('Delete this visit? / මෙම සටහන මකන්නද?')){
    if(typeof queueCloudDelete==='function') queueCloudDelete(id);
